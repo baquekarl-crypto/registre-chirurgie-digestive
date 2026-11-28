@@ -1,0 +1,15 @@
+{
+  "id": "./registre/",
+  "name": "Registre de chirurgie digestive",
+  "short_name": "Registre",
+  "lang": "fr",
+  "start_url": "./registre/index.html#registre",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8faf8",
+  "theme_color": "#15594e",
+  "icons": [
+    { "src": "./icons/registre-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/registre-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

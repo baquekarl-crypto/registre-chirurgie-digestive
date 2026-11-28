@@ -1,0 +1,44 @@
+name: Publier le registre sur GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Préparer les fichiers de l’application
+        shell: bash
+        run: |
+          mkdir -p _site/registre _site/atlas
+          cp index.html manifest.webmanifest navigation.css app-install.js service-worker.js _site/
+          cp -R icons _site/
+          cp registre/index.html registre/registre.js registre/coffre.js registre/connaissances.js _site/registre/
+          cp -R registre/pdf _site/registre/
+          cp atlas/index.html atlas/atlas.js _site/atlas/
+          cp -R atlas/topics _site/atlas/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

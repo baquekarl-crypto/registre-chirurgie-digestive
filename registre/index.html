@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registre opératoire · Maquette</title>
+<style>
+:root{font:16px system-ui;color:#173632;background:#edf3ef}*{box-sizing:border-box}body{margin:0}main{max-width:480px;margin:auto;min-height:100vh;background:#f8faf8;padding:1.25rem}h1{font:2.4rem Georgia;margin:.6rem 0 .3rem}h2{font-size:1.25rem;margin:.4rem 0}p{margin:.4rem 0 1rem;color:#48665f}a{color:#15594e}header{display:flex;justify-content:space-between;align-items:center;color:#48665f;font-size:.9rem}section{background:white;border:1px solid #d3e0da;border-radius:16px;padding:1rem;margin:1rem 0}button,input,select,textarea{font:inherit}button{min-height:44px;border:0;border-radius:10px;padding:.65rem 1rem;background:#15594e;color:white;cursor:pointer}button.secondary{background:#e7f2ec;color:#15594e}label{display:block;margin:.75rem 0}input,select,textarea{display:block;width:100%;min-height:44px;padding:.5rem;border:1px solid #8ba59b;border-radius:8px;background:white;color:inherit}input[type=checkbox]{display:inline;width:auto;min-height:auto;margin-right:.5rem}ul{list-style:none;padding:0}li{padding:.7rem 0;border-bottom:1px solid #e2ebe6}strong.day{display:inline-block;min-width:2.6rem;color:#15594e}dialog{max-width:min(440px,94vw);width:100%;max-height:90vh;border:1px solid #d3e0da;border-radius:16px;color:inherit}dialog::backdrop{background:#17363280}fieldset{margin:1rem 0;border:1px solid #b7cbc0;border-radius:8px}footer{display:flex;gap:.5rem;flex-wrap:wrap}
+.self-rating { min-inline-size: 0; }
+.internal-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.patient-fields, .quick-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.patient-fields input { min-width: 0; }
+.quick-options label { display: flex; align-items: center; gap: .4rem; margin: 0; min-height: 44px; padding: .35rem .45rem; border: 1px solid #b7cbc0; border-radius: 8px; cursor: pointer; }
+.quick-options label:has(input:checked) { background: #e7f2ec; border-color: #15594e; }
+.quick-options input { width: 1rem; min-height: 0; margin: 0; flex: none; accent-color: #15594e; }
+.intervention-details { margin-block: .85rem; }
+.intervention-details summary { cursor: pointer; padding-block: .6rem; }
+.cro-bank { padding: .65rem; border: 1px solid #b7cbc0; border-radius: 8px; margin-bottom: 1rem; }
+.cro-bank summary { cursor: pointer; padding-block: .35rem; }
+.cro-bank details { margin-block: .45rem; }
+.cro-bank details button { margin: 0 .35rem .35rem 0; }
+.rating-stars { display: flex; flex-wrap: wrap; gap: .25rem; }
+.rating-stars button { width: 44px; padding: 0; font-size: 1.55rem; color: #79511b; background: #faf1df; }
+.self-rating p { margin-bottom: 0; font-size: .9rem; }
+#statistics table { width: 100%; border-collapse: collapse; }
+#statistics th, #statistics td { padding: .65rem .25rem; border-bottom: 1px solid #e2ebe6; text-align: center; }
+#statistics th:first-child { text-align: left; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: .75rem; }
+.chart-legend li, .chart-months li { border: 0; padding: 0; }
+.performed { --series-color: #16705e; }
+.assisted { --series-color: #b76a28; }
+.chart-legend li::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: .15rem; background: var(--series-color); }
+.chart-months { display: flex; gap: .6rem; overflow-x: auto; margin: 0; padding: .25rem .15rem .65rem; }
+.chart-months li { flex: 1 0 3.25rem; text-align: center; font-size: .75rem; }
+.chart-pair { display: flex; justify-content: center; align-items: end; gap: .25rem; min-height: 6.25rem; margin-bottom: .35rem; border-bottom: 1px solid #b7cbc0; }
+.chart-column { display: flex; flex-direction: column; align-items: center; }
+.chart-bar { width: .8rem; border-radius: .2rem .2rem 0 0; background: var(--series-color); }
+.register-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .5rem; }
+.register-filters select { min-width: 0; }
+.register-filters[hidden] { display: none; }
+.register-actions { display: grid; gap: .6rem; margin-block: 1.25rem; }
+.register-actions button { text-align: left; }
+.register-history > summary { cursor: pointer; padding-block: .75rem; color: #15594e; }
+.knowledge-views { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.knowledge-views button[aria-pressed="false"] { background: #e7f2ec; color: #15594e; }
+.service-history summary { cursor: pointer; padding-block: .65rem; }
+.service-history dt { font-weight: 600; }
+.service-history dd { margin: 0 0 .65rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.settings-button { display: grid; place-items: center; min-width: 44px; padding: 0; font-size: 1.5rem; }
+</style>
+<meta name="theme-color" content="#15594e">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/registre-180.png">
+<link rel="stylesheet" href="../navigation.css">
+<main>
+<header>
+  <span id="vault-mode">Maquette · Données fictives</span>
+  <button id="vault-open" class="secondary settings-button" type="button" aria-label="Réglages" aria-haspopup="dialog" title="Réglages"><span aria-hidden="true">⚙︎</span></button>
+</header>
+<p id="vault-save-status" role="status" hidden></p>
+<section id="vault-lock-screen" hidden>
+  <h1>Coffre verrouillé</h1>
+  <button id="vault-unlock" type="button">Déverrouiller</button>
+</section>
+<div id="register-panel">
+<h1>Registre opératoire</h1>
+<div class="register-actions">
+  <button id="add">+ Ajouter une intervention</button>
+  <button id="add-service-review" class="secondary">+ Ajouter un bilan de semaine</button>
+</div>
+<details class="register-history">
+<summary>Consulter les interventions</summary>
+<label for="search">Rechercher un patient</label>
+<input id="search" type="search" placeholder="Nom, prénom ou date de naissance">
+<label for="filter-act-search">Rechercher une intervention</label>
+<input id="filter-act-search" type="search" placeholder="Ex. DPC, appendicectomie">
+<div class="register-filters">
+  <label>Type d’intervention
+    <select id="filter-act"><option value="">Toutes les interventions</option></select>
+  </label>
+  <label>Période
+    <select id="filter-period">
+      <option value="">Tout l’historique</option>
+      <option value="30">30 derniers jours</option>
+      <option value="90">90 derniers jours</option>
+    </select>
+  </label>
+</div>
+<div id="records"></div>
+</details>
+<div hidden>
+  <button id="customize">Personnaliser les étapes</button>
+  <button id="report-bank">Banque de CRO</button>
+</div>
+</div>
+<div id="stats-panel" hidden>
+<h1>Statistiques</h1>
+<div class="stats-views knowledge-views" role="group" aria-label="Rubriques des statistiques">
+  <button type="button" id="stats-block-button" aria-controls="statistics" aria-pressed="true">Bloc</button>
+  <button type="button" id="stats-service-button" aria-controls="service-statistics" aria-pressed="false">Gestion du service</button>
+</div>
+<div id="stats-block-filters" class="register-filters" role="group" aria-label="Filtres de l’activité opératoire">
+  <label>Intervention<select id="stats-act"><option value="">Toutes</option></select></label>
+  <label>Rôle<select id="stats-role"><option value="">Tous</option><option>Opérateur</option><option>Première aide</option><option>Deuxième aide</option><option>Observateur</option></select></label>
+  <label>Contexte<select id="stats-context"><option value="">Tous</option><option>Programmée</option><option>Urgence</option></select></label>
+  <label>Période<select id="stats-period"><option value="">Tout l’historique</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="180">180 derniers jours</option></select></label>
+</div>
+<div id="statistics"></div>
+<div id="service-statistics" hidden></div>
+</div>
+<div id="knowledge-panel" hidden>
+<h1>Connaissances</h1>
+<div class="knowledge-views" role="group" aria-label="Rubriques de connaissances">
+  <button type="button" aria-controls="knowledge-theory" aria-pressed="true">Savoir théorique</button>
+  <button type="button" aria-controls="knowledge-procedures" aria-pressed="false">Interventions étape par étape</button>
+</div>
+<div id="knowledge-theory">
+<label for="knowledge-search">Rechercher une recommandation ou une classification</label>
+<input id="knowledge-search" type="search" placeholder="Ex. Hinchey, rectum, occlusion">
+<div id="knowledge-sources"></div>
+<p id="knowledge-empty" role="status" hidden>Aucun résultat.</p>
+</div>
+<div id="knowledge-procedures" hidden>
+  <section>
+    <h2>Pose de DVI</h2>
+    <p>Protocole DVI-V1 · 5 pages illustrées</p>
+    <a href="pdf/protocole-dvi-v1.pdf">Ouvrir la fiche opératoire (PDF)</a>
+  </section>
+</div>
+</div>
+</main>
+<nav class="tab-bar" aria-label="Navigation principale">
+  <a href="../atlas/index.html">Anatomie</a>
+  <a href="#registre" aria-current="page">Registre</a>
+  <a href="#stats">Stats</a>
+  <a href="#connaissances">Connaissances</a>
+</nav>
+<dialog id="editor"></dialog>
+<dialog id="vault-dialog" aria-labelledby="vault-title">
+  <h2 id="vault-title">Réglages</h2>
+  <h3>Coffre et sauvegarde</h3>
+  <p id="vault-message"></p>
+  <form id="vault-access" hidden>
+    <label id="vault-import-label" hidden>Fichier de sauvegarde chiffré<input id="vault-import" type="file" accept=".crocoffre"></label>
+    <label>Phrase secrète<input id="vault-password" type="password" required></label>
+    <label id="vault-confirm-label" hidden>Confirmer la phrase secrète<input id="vault-confirm" type="password"></label>
+    <button id="vault-access-button" type="submit">Déverrouiller</button>
+  </form>
+  <footer>
+    <button id="vault-restore-option" class="secondary" type="button" hidden>Restaurer une sauvegarde</button>
+    <button id="vault-export" type="button" hidden>Exporter la sauvegarde chiffrée</button>
+    <button id="vault-lock" class="secondary" type="button" hidden>Verrouiller</button>
+    <button id="vault-close" class="secondary" type="button">Fermer</button>
+  </footer>
+  <p id="vault-feedback" role="status"></p>
+</dialog>
+<script src="coffre.js"></script>
+<script src="registre.js"></script>
+<script src="connaissances.js"></script>
+<script src="../app-install.js"></script>
+</html>
