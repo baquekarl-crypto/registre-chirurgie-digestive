@@ -2,6 +2,7 @@
 
 const registerVault = (() => {
   const storageKey = 'digestive-register.encrypted-vault.v1';
+  const deviceDatabase = 'digestive-register.device-unlock.v1';
   const iterations = 600000;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -40,7 +41,7 @@ const registerVault = (() => {
       salt: encode(salt), iv: encode(iv), ciphertext: encode(new Uint8Array(ciphertext)) });
   }
 
-  async function unseal(text, passphrase) {
+  function parseEnvelope(text) {
     const envelope = JSON.parse(text);
     if (envelope.format !== 'registre-digestif' || envelope.version !== 1 || envelope.iterations !== iterations) {
       throw new Error('Sauvegarde incompatible');
@@ -48,14 +49,70 @@ const registerVault = (() => {
     const salt = decode(envelope.salt);
     const iv = decode(envelope.iv);
     if (salt.length !== 16 || iv.length !== 12) throw new Error('Sauvegarde invalide');
-    const key = await derive(passphrase, salt);
-    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, decode(envelope.ciphertext));
+    return { salt, iv, ciphertext: envelope.ciphertext };
+  }
+
+  async function decryptSnapshot(key, { iv, ciphertext }) {
+    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, decode(ciphertext));
     const snapshot = JSON.parse(decoder.decode(plaintext));
     if (snapshot.version !== 1 || !Array.isArray(snapshot.cases) || !snapshot.settings ||
         typeof snapshot.settings !== 'object' || Array.isArray(snapshot.settings)) {
       throw new Error('Contenu incompatible');
     }
-    return { key, salt, snapshot };
+    return snapshot;
+  }
+
+  async function unseal(text, passphrase) {
+    const envelope = parseEnvelope(text);
+    const key = await derive(passphrase, envelope.salt);
+    const snapshot = await decryptSnapshot(key, envelope);
+    return { key, salt: envelope.salt, snapshot };
+  }
+
+  function deviceKey(mode, action) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(deviceDatabase, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('unlock');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        try {
+          const transaction = db.transaction('unlock', mode);
+          const operation = action(transaction.objectStore('unlock'));
+          transaction.oncomplete = () => { db.close(); resolve(operation.result); };
+          transaction.onabort = () => { db.close(); reject(transaction.error); };
+        } catch (error) {
+          db.close();
+          reject(error);
+        }
+      };
+    });
+  }
+
+  async function remember() {
+    const current = session;
+    if (!current || read() !== current.stored) throw new Error('Coffre indisponible');
+    await deviceKey('readwrite', (store) =>
+      store.put({ key: current.key, salt: encode(current.salt) }, 'vault'));
+  }
+
+  function forget() {
+    return deviceKey('readwrite', (store) => store.delete('vault'));
+  }
+
+  async function reopen() {
+    const text = read();
+    if (!text) return null;
+    const remembered = await deviceKey('readonly', (store) => store.get('vault'));
+    if (!remembered) return null;
+    const envelope = parseEnvelope(text);
+    if (remembered.salt !== encode(envelope.salt)) return null;
+    const snapshot = await decryptSnapshot(remembered.key, envelope);
+    if (session) return null;
+    if (read() !== text) throw new Error('Le coffre a changé dans un autre onglet');
+    session = { key: remembered.key, salt: envelope.salt, stored: text };
+    return snapshot;
   }
 
   async function open(passphrase, backup) {
@@ -94,5 +151,5 @@ const registerVault = (() => {
     return seal(current.key, current.salt, JSON.stringify(snapshot));
   }
 
-  return { supported, read, open, save, backup, lock: () => { session = null; } };
+  return { supported, read, open, save, backup, remember, forget, reopen, lock: () => { session = null; } };
 })();

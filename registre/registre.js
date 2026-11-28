@@ -1322,6 +1322,7 @@ let changeNumber = 0;
 let savedNumber = 0;
 let idleTimer;
 let lastVaultActivity = 0;
+let vaultRemembered = false;
 
 function vaultSnapshot() {
   return structuredClone({ version: 1, cases, settings: vaultSettings });
@@ -1357,12 +1358,13 @@ function vaultIdleMinutes() {
 }
 
 function remainingVaultIdleTime(now = Date.now()) {
+  if (vaultRemembered) return Infinity;
   return lastVaultActivity + vaultIdleMinutes() * 60000 - now;
 }
 
 function scheduleVaultIdleLock() {
   clearTimeout(idleTimer);
-  if (!vaultSettings || document.hidden) return;
+  if (!vaultSettings || vaultRemembered || document.hidden) return;
   const remaining = remainingVaultIdleTime();
   if (remaining <= 0) lockVault(false);
   else idleTimer = setTimeout(scheduleVaultIdleLock, remaining);
@@ -1413,6 +1415,15 @@ async function lockVault(manual) {
     vaultStatus.textContent = message;
     return;
   }
+  if (vaultRemembered) {
+    try {
+      await registerVault.forget();
+      vaultRemembered = false;
+    } catch {
+      vaultFeedback.textContent = 'Impossible de désactiver l’ouverture automatique sur cet appareil.';
+      return;
+    }
+  }
   clearTimeout(idleTimer);
   if (editor.open) editor.close();
   editor.replaceChildren();
@@ -1452,7 +1463,8 @@ function updateVaultDialog(restore = false) {
   document.querySelector('#vault-export').hidden = !unlocked;
   document.querySelector('#vault-lock').hidden = !unlocked;
   document.querySelector('#vault-idle-label').hidden = !unlocked;
-  vaultIdleSelect.value = String(vaultIdleMinutes());
+  document.querySelector('#vault-idle-hint').hidden = !unlocked;
+  vaultIdleSelect.value = vaultRemembered ? 'never' : String(vaultIdleMinutes());
 }
 
 function openVaultDialog() {
@@ -1465,11 +1477,33 @@ document.querySelector('#vault-unlock').onclick = openVaultDialog;
 document.querySelector('#vault-restore-option').onclick = () => updateVaultDialog(true);
 document.querySelector('#vault-close').onclick = () => vaultDialog.close();
 document.querySelector('#vault-lock').onclick = () => lockVault(true);
-vaultIdleSelect.onchange = () => {
+vaultIdleSelect.onchange = async () => {
   if (!vaultSettings) return;
-  vaultSettings[vaultIdleKey] = vaultIdleSelect.value;
-  resetVaultIdleTimer();
-  persistVault();
+  const choice = vaultIdleSelect.value;
+  const lockButton = document.querySelector('#vault-lock');
+  vaultIdleSelect.disabled = true;
+  lockButton.disabled = true;
+  try {
+    if (choice === 'never') {
+      await vaultTask;
+      await registerVault.remember();
+      vaultRemembered = true;
+      vaultFeedback.textContent = 'L’ouverture automatique est activée sur cet appareil.';
+    } else {
+      if (vaultRemembered) await registerVault.forget();
+      vaultRemembered = false;
+      vaultSettings[vaultIdleKey] = choice;
+      vaultFeedback.textContent = '';
+      persistVault();
+    }
+    resetVaultIdleTimer();
+  } catch {
+    vaultIdleSelect.value = vaultRemembered ? 'never' : String(vaultIdleMinutes());
+    vaultFeedback.textContent = 'Impossible de modifier l’ouverture automatique sur cet appareil.';
+  } finally {
+    vaultIdleSelect.disabled = false;
+    lockButton.disabled = false;
+  }
 };
 vaultDialog.addEventListener('close', () => vaultAccess.reset());
 vaultAccess.onsubmit = async (event) => {
@@ -1582,3 +1616,14 @@ filterAct.addEventListener('change', () => {
 filterPeriod.addEventListener('change', render);
 window.addEventListener('hashchange', showTab);
 showTab();
+if (vaultExists && registerVault.supported()) {
+  registerVault.reopen().then((snapshot) => {
+    if (!snapshot) return;
+    vaultRemembered = true;
+    loadVaultSnapshot(snapshot);
+    if (vaultDialog.open) vaultDialog.close();
+    showTab();
+  }).catch(() => {
+    // A missing or unusable device key is recovered with the original phrase.
+  });
+}
