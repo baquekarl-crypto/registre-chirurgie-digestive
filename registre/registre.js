@@ -1312,6 +1312,8 @@ const vaultConfirm = document.querySelector('#vault-confirm');
 const vaultFile = document.querySelector('#vault-import');
 const vaultFeedback = document.querySelector('#vault-feedback');
 const vaultStatus = document.querySelector('#vault-save-status');
+const vaultIdleSelect = document.querySelector('#vault-idle-minutes');
+const vaultIdleKey = 'idle-lock-minutes';
 let vaultExists = false;
 try { vaultExists = Boolean(registerVault.read()); } catch { /* storage unavailable */ }
 let vaultRestore = false;
@@ -1319,6 +1321,7 @@ let vaultTask = Promise.resolve();
 let changeNumber = 0;
 let savedNumber = 0;
 let idleTimer;
+let lastVaultActivity = 0;
 
 function vaultSnapshot() {
   return structuredClone({ version: 1, cases, settings: vaultSettings });
@@ -1344,8 +1347,25 @@ function persistVault() {
 }
 
 function resetVaultIdleTimer() {
+  lastVaultActivity = Date.now();
+  scheduleVaultIdleLock();
+}
+
+function vaultIdleMinutes() {
+  const choice = vaultSettings?.[vaultIdleKey];
+  return ['5', '15', '30'].includes(choice) ? Number(choice) : 15;
+}
+
+function remainingVaultIdleTime(now = Date.now()) {
+  return lastVaultActivity + vaultIdleMinutes() * 60000 - now;
+}
+
+function scheduleVaultIdleLock() {
   clearTimeout(idleTimer);
-  if (vaultSettings) idleTimer = setTimeout(() => lockVault(false), 5 * 60 * 1000);
+  if (!vaultSettings || document.hidden) return;
+  const remaining = remainingVaultIdleTime();
+  if (remaining <= 0) lockVault(false);
+  else idleTimer = setTimeout(scheduleVaultIdleLock, remaining);
 }
 
 function loadVaultCollection(map, key) {
@@ -1386,6 +1406,7 @@ function resetPatientViews() {
 async function lockVault(manual) {
   await vaultTask;
   if (!vaultSettings) return;
+  if (!manual && remainingVaultIdleTime() > 0) return;
   if (changeNumber !== savedNumber) {
     const message = 'Des modifications restent en mémoire. Exporte une sauvegarde chiffrée avant de verrouiller.';
     vaultFeedback.textContent = message;
@@ -1403,7 +1424,7 @@ async function lockVault(manual) {
   catalogueActs = [];
   resetPatientViews();
   vaultStatus.hidden = true;
-  if (manual && vaultDialog.open) vaultDialog.close();
+  if (vaultDialog.open) vaultDialog.close();
   showTab();
 }
 
@@ -1430,6 +1451,8 @@ function updateVaultDialog(restore = false) {
   document.querySelector('#vault-restore-option').hidden = !usable || vaultExists || restore;
   document.querySelector('#vault-export').hidden = !unlocked;
   document.querySelector('#vault-lock').hidden = !unlocked;
+  document.querySelector('#vault-idle-label').hidden = !unlocked;
+  vaultIdleSelect.value = String(vaultIdleMinutes());
 }
 
 function openVaultDialog() {
@@ -1442,6 +1465,12 @@ document.querySelector('#vault-unlock').onclick = openVaultDialog;
 document.querySelector('#vault-restore-option').onclick = () => updateVaultDialog(true);
 document.querySelector('#vault-close').onclick = () => vaultDialog.close();
 document.querySelector('#vault-lock').onclick = () => lockVault(true);
+vaultIdleSelect.onchange = () => {
+  if (!vaultSettings) return;
+  vaultSettings[vaultIdleKey] = vaultIdleSelect.value;
+  resetVaultIdleTimer();
+  persistVault();
+};
 vaultDialog.addEventListener('close', () => vaultAccess.reset());
 vaultAccess.onsubmit = async (event) => {
   event.preventDefault();
@@ -1501,6 +1530,8 @@ document.querySelector('#vault-export').onclick = async () => {
 for (const event of ['pointerdown', 'keydown', 'input']) {
   document.addEventListener(event, resetVaultIdleTimer, { passive: true });
 }
+document.addEventListener('visibilitychange', scheduleVaultIdleLock);
+window.addEventListener('pageshow', scheduleVaultIdleLock);
 window.addEventListener('beforeunload', (event) => {
   if (vaultSettings && savedNumber !== changeNumber) {
     event.preventDefault();

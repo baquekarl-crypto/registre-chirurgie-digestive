@@ -145,6 +145,13 @@
     <label id="vault-confirm-label" hidden>Confirmer la phrase secrète<input id="vault-confirm" type="password"></label>
     <button id="vault-access-button" type="submit">Déverrouiller</button>
   </form>
+  <label id="vault-idle-label" hidden>Verrouiller après
+    <select id="vault-idle-minutes">
+      <option value="5">5 minutes d’inactivité</option>
+      <option value="15">15 minutes d’inactivité</option>
+      <option value="30">30 minutes d’inactivité</option>
+    </select>
+  </label>
   <footer>
     <button id="vault-restore-option" class="secondary" type="button" hidden>Restaurer une sauvegarde</button>
     <button id="vault-export" type="button" hidden>Exporter la sauvegarde chiffrée</button>
