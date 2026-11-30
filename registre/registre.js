@@ -139,6 +139,7 @@ function render() {
     if (entry.blockSenior) card.append(element('p', `Senior au bloc · ${entry.blockSenior}`));
     const actions = document.createElement('footer');
     actions.append(button('Modifier l’intervention', () => editIntervention(entry)));
+    actions.append(button(entry.photoIds?.length ? `Photos (${entry.photoIds.length})` : '+ Ajouter des photos', () => editCasePhotos(entry)));
     if (entry.role === 'Opérateur') actions.append(button('CRO', () => editReport(entry)));
     if (entry.steps.length) actions.append(button(entry.evaluation ? 'Voir le retour senior' : 'Évaluer les étapes réalisées', () => evaluate(entry)));
     if (entry.grid?.length) {
@@ -240,6 +241,7 @@ function confirmInterventionDeletion(entry) {
       }
       registerVault.save({ ...vaultSnapshot(), cases: remaining, settings });
       cases.splice(index, 1);
+      interventionPhotos.remove(entry.photoIds ?? []).catch(() => {});
       if (entry.reportId) vaultSettings[savedReportsKey] = settings[savedReportsKey];
       storageDirty = false;
       vaultStatus.hidden = false;
@@ -251,7 +253,125 @@ function confirmInterventionDeletion(entry) {
     }
   }, true);
   editor.querySelector('#delete-intervention-summary').textContent =
-    `${entry.act} du ${frenchDate(entry.date)}. La fiche, ses notes, ses évaluations et ses suites seront supprimées.${entry.reportId ? ' Son CRO sera aussi retiré de la banque.' : ''}`;
+    `${entry.act} du ${frenchDate(entry.date)}. La fiche, ses notes, ses évaluations, ses suites et ses photos seront supprimées.${entry.reportId ? ' Son CRO sera aussi retiré de la banque.' : ''}`;
+}
+
+function editCasePhotos(entry) {
+  editor.innerHTML = `<h2>Photos de l’intervention</h2>
+    <p>Ajoute des images fictives ou issues d’une simulation pour illustrer ton portfolio.</p>
+    <label>Choisir des photos<input type="file" accept="image/*" multiple></label>
+    <p id="photo-status" role="status"></p>
+    <div class="case-photo-grid"></div>
+    <button type="button" class="secondary" id="photos-close">Fermer</button>`;
+  const picker = editor.querySelector('input');
+  const list = editor.querySelector('.case-photo-grid');
+  const status = editor.querySelector('#photo-status');
+  const close = editor.querySelector('#photos-close');
+  const urls = [];
+  let busy = false;
+  let closed = false;
+
+  function setBusy(value) {
+    busy = value;
+    picker.disabled = value;
+    close.disabled = value;
+    list.inert = value;
+  }
+
+  function savePhotoIds(ids) {
+    if (!storageReady) throw new Error('Stockage indisponible');
+    const updated = cases.map((item) => item === entry ? { ...item, photoIds: ids } : item);
+    registerVault.save({ ...vaultSnapshot(), cases: updated });
+    entry.photoIds = ids;
+    storageDirty = false;
+  }
+
+  function clearPreviews() {
+    for (const url of urls.splice(0)) URL.revokeObjectURL(url);
+    list.replaceChildren();
+  }
+
+  async function showPhotos() {
+    clearPreviews();
+    const ids = entry.photoIds ?? [];
+    const pictures = await Promise.all(ids.map((id) => interventionPhotos.get(id)));
+    if (closed) return;
+    pictures.forEach((blob, index) => {
+      const figure = document.createElement('figure');
+      const title = `Photo ${index + 1}`;
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        urls.push(url);
+        const link = element('a', '');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        const picture = document.createElement('img');
+        picture.src = url;
+        picture.alt = title;
+        link.append(picture);
+        figure.append(link);
+      } else {
+        figure.append(element('p', `${title} indisponible`));
+      }
+      const remove = button('Retirer', async () => {
+        if (!window.confirm(`Retirer la ${title.toLowerCase()} de cette intervention ?`)) return;
+        setBusy(true);
+        try {
+          savePhotoIds(ids.filter((id) => id !== ids[index]));
+          await interventionPhotos.remove([ids[index]]);
+          await showPhotos();
+          status.textContent = 'Photo retirée.';
+        } catch {
+          status.textContent = 'La suppression n’a pas pu être terminée.';
+          await showPhotos().catch(() => {});
+        } finally {
+          setBusy(false);
+        }
+      });
+      remove.setAttribute('aria-label', `Retirer la ${title.toLowerCase()}`);
+      figure.append(remove);
+      list.append(figure);
+    });
+  }
+
+  picker.onchange = async () => {
+    const files = [...picker.files];
+    if (!files.length) return;
+    setBusy(true);
+    status.textContent = 'Préparation des photos…';
+    let added = [];
+    try {
+      for (const file of files) added.push([crypto.randomUUID(), await interventionPhotos.normalize(file)]);
+      await interventionPhotos.put(added);
+      try {
+        savePhotoIds([...(entry.photoIds ?? []), ...added.map(([id]) => id)]);
+      } catch (error) {
+        await interventionPhotos.remove(added.map(([id]) => id)).catch(() => {});
+        throw error;
+      }
+      await showPhotos();
+      status.textContent = files.length === 1 ? 'Photo enregistrée.' : `${files.length} photos enregistrées.`;
+    } catch {
+      status.textContent = 'Impossible d’enregistrer les photos. Vérifie le format de l’image et l’espace disponible.';
+    } finally {
+      picker.value = '';
+      setBusy(false);
+    }
+  };
+  const preventBusyClose = (event) => { if (busy) event.preventDefault(); };
+  editor.addEventListener('cancel', preventBusyClose);
+  editor.addEventListener('close', () => {
+    closed = true;
+    editor.removeEventListener('cancel', preventBusyClose);
+    clearPreviews();
+    render();
+  }, { once: true });
+  close.onclick = () => editor.close();
+  editor.showModal();
+  setBusy(true);
+  showPhotos().catch(() => { status.textContent = 'Le stockage des photos est indisponible.'; })
+    .finally(() => setBusy(false));
 }
 
 function editNotes(entry) {
@@ -1350,9 +1470,44 @@ let rememberedLegacySnapshot = null;
 let storageReady = false;
 let storageDirty = false;
 let backupMode = '';
+let backupGeneration = 0;
+let preparedBackup = null;
+const backupShare = document.querySelector('#vault-share');
 
 function vaultSnapshot() {
   return { version: 1, cases, settings: vaultSettings ?? {} };
+}
+
+function snapshotPhotoIds(snapshot) {
+  return [...new Set(snapshot.cases.flatMap((entry) => entry.photoIds ?? []))];
+}
+
+async function snapshotWithPhotos(snapshot) {
+  const photos = [];
+  for (const id of snapshotPhotoIds(snapshot)) {
+    const blob = await interventionPhotos.get(id);
+    if (!blob) throw new Error('Une photo du registre est introuvable');
+    photos.push([id, await interventionPhotos.toDataURL(blob)]);
+  }
+  return { ...snapshot, photos };
+}
+
+async function restoreSnapshotWithPhotos(snapshot) {
+  const ids = snapshotPhotoIds(snapshot);
+  const previousIds = snapshotPhotoIds(vaultSnapshot());
+  const attachments = new Map(snapshot.photos ?? []);
+  const newIds = new Map(ids.map((id) => [id, crypto.randomUUID()]));
+  const blobs = ids.map((id) => [newIds.get(id), interventionPhotos.fromDataURL(attachments.get(id))]);
+  const restored = snapshot.cases.map((entry) => entry.photoIds ?
+    { ...entry, photoIds: entry.photoIds.map((id) => newIds.get(id)) } : entry);
+  await interventionPhotos.put(blobs);
+  try {
+    activateBeta({ version: snapshot.version, cases: restored, settings: snapshot.settings });
+  } catch (error) {
+    await interventionPhotos.remove([...newIds.values()]).catch(() => {});
+    throw error;
+  }
+  await interventionPhotos.remove(previousIds).catch(() => {});
 }
 
 function persistVault() {
@@ -1408,6 +1563,9 @@ function resetPatientViews() {
 
 function updateVaultDialog(mode = '') {
   backupMode = mode;
+  backupGeneration++;
+  preparedBackup = null;
+  backupShare.hidden = true;
   vaultAccess.reset();
   vaultFeedback.textContent = '';
   const migration = mode === 'migration';
@@ -1453,7 +1611,12 @@ migrationButton.onclick = () => {
 };
 document.querySelector('#vault-restore-option').onclick = () => updateVaultDialog('restore');
 document.querySelector('#vault-close').onclick = () => vaultDialog.close();
-vaultDialog.addEventListener('close', () => vaultAccess.reset());
+vaultDialog.addEventListener('close', () => {
+  vaultAccess.reset();
+  backupGeneration++;
+  preparedBackup = null;
+  backupShare.hidden = true;
+});
 vaultFile.onchange = () => {
   document.querySelector('#vault-password-label').hidden = true;
   vaultPassword.required = false;
@@ -1485,7 +1648,7 @@ vaultAccess.onsubmit = async (event) => {
       }
       if (!window.confirm('Remplacer le registre actuel par cette sauvegarde ?')) return;
     }
-    activateBeta(snapshot);
+    await restoreSnapshotWithPhotos(snapshot);
     vaultDialog.close();
     vaultStatus.hidden = false;
     vaultStatus.textContent = 'Données reprises sur cet appareil.';
@@ -1497,9 +1660,26 @@ vaultAccess.onsubmit = async (event) => {
 };
 
 document.querySelector('#vault-export').onclick = async () => {
+  const generation = ++backupGeneration;
+  backupShare.hidden = true;
+  preparedBackup = null;
+  vaultFeedback.textContent = 'Préparation de la sauvegarde…';
+  try {
+    const snapshot = await snapshotWithPhotos(structuredClone(vaultSnapshot()));
+    if (generation !== backupGeneration) return;
+    preparedBackup = registerVault.serialize(snapshot);
+    backupShare.hidden = false;
+    vaultFeedback.textContent = 'Sauvegarde prête, photos comprises.';
+  } catch {
+    if (generation === backupGeneration) vaultFeedback.textContent = 'Impossible de préparer la sauvegarde et ses photos.';
+  }
+};
+
+backupShare.onclick = async () => {
+  const text = preparedBackup;
+  if (!text) return;
   try {
     const filename = `registre-beta-${today}.json`;
-    const text = registerVault.serialize(vaultSnapshot());
     if (navigator.share && navigator.canShare) {
       const file = new File([text], filename, { type: 'application/json' });
       const share = { files: [file] };

@@ -47,6 +47,11 @@
 .service-history dd { margin: 0 0 .65rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .settings-button { display: grid; place-items: center; min-width: 44px; padding: 0; font-size: 1.5rem; }
 .delete-intervention { margin-top: .75rem; }
+.case-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.case-photo-grid figure { margin: 0; min-width: 0; }
+.case-photo-grid a { display: block; }
+.case-photo-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #edf3ef; border-radius: 8px; }
+.case-photo-grid button { margin-top: .35rem; padding-inline: .5rem; }
 button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #842c24; }
 </style>
 <meta name="theme-color" content="#15594e">
@@ -149,12 +154,14 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
   </form>
   <footer>
     <button id="vault-restore-option" class="secondary" type="button">Restaurer une sauvegarde</button>
-    <button id="vault-export" type="button">Exporter la sauvegarde</button>
+    <button id="vault-export" type="button">Préparer la sauvegarde</button>
+    <button id="vault-share" type="button" hidden>Partager ou enregistrer</button>
     <button id="vault-close" class="secondary" type="button">Fermer</button>
   </footer>
   <p id="vault-feedback" role="status"></p>
 </dialog>
 <script src="coffre.js"></script>
+<script src="photos.js"></script>
 <script src="registre.js"></script>
 <script src="connaissances.js"></script>
 <script src="../app-install.js"></script>

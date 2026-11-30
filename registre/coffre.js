@@ -75,7 +75,8 @@ const registerVault = (() => {
     if (snapshot.version !== 1 || !Array.isArray(snapshot.cases) || !snapshot.settings ||
         typeof snapshot.settings !== 'object' || Array.isArray(snapshot.settings) ||
         !snapshot.cases.every((entry) => entry && strings.every((field) => typeof entry[field] === 'string') &&
-          Array.isArray(entry.steps) && Array.isArray(entry.outcomes))) {
+          Array.isArray(entry.steps) && Array.isArray(entry.outcomes) &&
+          (entry.photoIds === undefined || (Array.isArray(entry.photoIds) && entry.photoIds.every((id) => typeof id === 'string'))))) {
       throw new Error('Contenu incompatible');
     }
     return snapshot;

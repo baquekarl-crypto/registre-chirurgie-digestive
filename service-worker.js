@@ -1,8 +1,8 @@
 const cachePrefix = 'digestive-register-shell-';
 // Advance this version whenever an asset in the app shell changes.
-const cacheName = cachePrefix + 'v9';
+const cacheName = cachePrefix + 'v10';
 const shell = [
-  'registre/index.html', 'registre/registre.js', 'registre/coffre.js',
+  'registre/index.html', 'registre/registre.js', 'registre/coffre.js', 'registre/photos.js',
   'registre/connaissances.js', 'atlas/index.html', 'atlas/atlas.js',
   'navigation.css', 'app-install.js', 'manifest.webmanifest',
   'icons/registre-180.png', 'icons/registre-192.png', 'icons/registre-512.png',
