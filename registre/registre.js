@@ -170,6 +170,9 @@ function render() {
       card.append(list);
     } else card.append(element('p', 'Aucun événement renseigné.'));
     card.append(button('+ Ajouter une suite', () => addOutcome(entry)));
+    const remove = button('Supprimer l’intervention', () => confirmInterventionDeletion(entry));
+    remove.classList.add('delete-intervention');
+    card.append(remove);
     records.append(card);
   }
   if (!records.children.length) records.append(element('p', 'Aucune intervention ne correspond aux filtres.'));
@@ -207,19 +210,48 @@ function selfRating(entry, onChange = persistVault) {
   return rating;
 }
 
-function showForm(title, fields, save) {
-  editor.innerHTML = `<form><h2></h2>${fields}<footer><button>Enregistrer</button>
-    <button class="secondary" type="button" data-close-editor>Fermer</button></footer></form>`;
+function showForm(title, fields, save, destructive = false) {
+  editor.innerHTML = `<form><h2></h2>${fields}<footer><button ${destructive ? 'data-danger' : ''}>${destructive ? 'Supprimer' : 'Enregistrer'}</button>
+    <button class="secondary" type="button" data-close-editor ${destructive ? 'autofocus' : ''}>${destructive ? 'Annuler' : 'Fermer'}</button></footer></form>`;
   editor.querySelector('h2').textContent = title;
   editor.querySelector('[data-close-editor]').onclick = () => editor.close();
   editor.querySelector('form').onsubmit = (event) => {
     event.preventDefault();
     if (save(new FormData(event.currentTarget)) === false) return;
     editor.close();
-    persistVault();
+    if (!destructive) persistVault();
     showTab();
   };
   editor.showModal();
+}
+
+function confirmInterventionDeletion(entry) {
+  showForm('Supprimer l’intervention ?', `
+    <p id="delete-intervention-summary"></p>
+    <p id="delete-intervention-status" role="status"></p>`, () => {
+    try {
+      if (!storageReady) throw new Error('Stockage indisponible');
+      const index = cases.indexOf(entry);
+      if (index < 0) return;
+      const remaining = cases.filter((item) => item !== entry);
+      const settings = { ...vaultSettings };
+      if (entry.reportId) {
+        settings[savedReportsKey] = JSON.stringify(savedReports().filter((report) => report.id !== entry.reportId));
+      }
+      registerVault.save({ ...vaultSnapshot(), cases: remaining, settings });
+      cases.splice(index, 1);
+      if (entry.reportId) vaultSettings[savedReportsKey] = settings[savedReportsKey];
+      storageDirty = false;
+      vaultStatus.hidden = false;
+      vaultStatus.textContent = 'Intervention supprimée.';
+    } catch {
+      editor.querySelector('#delete-intervention-status').textContent =
+        'Impossible d’enregistrer la suppression. La fiche est toujours dans le registre.';
+      return false;
+    }
+  }, true);
+  editor.querySelector('#delete-intervention-summary').textContent =
+    `${entry.act} du ${frenchDate(entry.date)}. La fiche, ses notes, ses évaluations et ses suites seront supprimées.${entry.reportId ? ' Son CRO sera aussi retiré de la banque.' : ''}`;
 }
 
 function editNotes(entry) {
