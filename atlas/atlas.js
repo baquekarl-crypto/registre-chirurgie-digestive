@@ -62,6 +62,45 @@ const sections = [
     ['Érection et éjaculation', 532, 533],
     ['Statique pelvienne', 534, 535],
   ]],
+  ['Thorax — Organisation générale, paroi et poumons', [
+    ['Organisation générale de la cavité thoracique', 358, 359],
+    ['Cage thoracique', 362, 363],
+    ['Espaces intercostaux', 364, 365],
+    ['Glande mammaire', 366, 367],
+    ['Diaphragme', 368, 369],
+    ['Innervation et vascularisation du diaphragme', 370, 371],
+    ['Poumons et plèvre', 372, 373],
+    ['Muscles du dos', 374, 375],
+  ]],
+  ['Thorax — Cœur, gros vaisseaux et thymus', [
+    ['Cœur', 378, 379],
+    ['Cavités cardiaques', 380, 381],
+    ['Innervation cardiaque', 382, 383],
+    ['Vascularisation du cœur et artères coronaires', 384, 385],
+    ['Péricarde', 386, 387],
+    ['Aorte thoracique', 388, 389],
+    ['Veine cave supérieure', 390, 391],
+    ['Thymus', 392, 393],
+    ['Embryologie du cœur', 394, 395],
+  ]],
+  ['Thorax — Trachée et pédicules pulmonaires', [
+    ['Trachée', 398, 399],
+    ['Pédicules pulmonaires', 400, 403],
+  ]],
+  ['Thorax — Médiastin postérieur', [
+    ['Canal thoracique', 406, 407],
+    ['Œsophage thoracique', 408, 409],
+    ['Système azygos', 410, 411],
+  ]],
+  ['Racine du membre inférieur', [
+    ['Ostéologie de la racine du membre inférieur', 540, 541],
+    ['Arthrologie de la racine du membre inférieur', 542, 543],
+    ['Muscles de la racine du membre inférieur', 544, 549],
+    ['Région de la fesse', 550, 551],
+    ['Trigone fémoral', 552, 553],
+    ['Région obturatrice et canal subsartorial', 554, 555],
+    ['Anatomie fonctionnelle de la hanche', 556, 557],
+  ]],
 ];
 
 const catalogue = document.querySelector('#catalogue');
