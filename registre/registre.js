@@ -1308,66 +1308,35 @@ document.querySelector('#stats-service-button').onclick = () => { location.hash 
 const vaultDialog = document.querySelector('#vault-dialog');
 const vaultAccess = document.querySelector('#vault-access');
 const vaultPassword = document.querySelector('#vault-password');
-const vaultConfirm = document.querySelector('#vault-confirm');
 const vaultFile = document.querySelector('#vault-import');
 const vaultFeedback = document.querySelector('#vault-feedback');
 const vaultStatus = document.querySelector('#vault-save-status');
-const vaultIdleSelect = document.querySelector('#vault-idle-minutes');
-const vaultIdleKey = 'idle-lock-minutes';
-let vaultExists = false;
-try { vaultExists = Boolean(registerVault.read()); } catch { /* storage unavailable */ }
-let vaultRestore = false;
-let vaultTask = Promise.resolve();
-let changeNumber = 0;
-let savedNumber = 0;
-let idleTimer;
-let lastVaultActivity = 0;
-let vaultRemembered = false;
+const migrationMessage = document.querySelector('#vault-migration-message');
+const migrationButton = document.querySelector('#vault-unlock');
+let legacyPending = false;
+let rememberedLegacySnapshot = null;
+let storageReady = false;
+let storageDirty = false;
+let backupMode = '';
 
 function vaultSnapshot() {
-  return structuredClone({ version: 1, cases, settings: vaultSettings });
+  return { version: 1, cases, settings: vaultSettings ?? {} };
 }
 
 function persistVault() {
-  if (!vaultSettings) return;
-  const revision = ++changeNumber;
-  const snapshot = vaultSnapshot();
+  if (!storageReady) {
+    storageDirty = true;
+    return;
+  }
   vaultStatus.hidden = false;
-  vaultStatus.textContent = 'Enregistrement chiffré en cours…';
-  vaultTask = vaultTask.then(async () => {
-    try {
-      await registerVault.save(snapshot);
-      savedNumber = revision;
-      if (revision === changeNumber) {
-        vaultStatus.textContent = 'Coffre enregistré sur cet appareil.';
-      }
-    } catch {
-      vaultStatus.textContent = 'Enregistrement impossible. Exporte une sauvegarde chiffrée avant de fermer.';
-    }
-  });
-}
-
-function resetVaultIdleTimer() {
-  lastVaultActivity = Date.now();
-  scheduleVaultIdleLock();
-}
-
-function vaultIdleMinutes() {
-  const choice = vaultSettings?.[vaultIdleKey];
-  return ['5', '15', '30'].includes(choice) ? Number(choice) : 15;
-}
-
-function remainingVaultIdleTime(now = Date.now()) {
-  if (vaultRemembered) return Infinity;
-  return lastVaultActivity + vaultIdleMinutes() * 60000 - now;
-}
-
-function scheduleVaultIdleLock() {
-  clearTimeout(idleTimer);
-  if (!vaultSettings || vaultRemembered || document.hidden) return;
-  const remaining = remainingVaultIdleTime();
-  if (remaining <= 0) lockVault(false);
-  else idleTimer = setTimeout(scheduleVaultIdleLock, remaining);
+  try {
+    registerVault.save(vaultSnapshot());
+    storageDirty = false;
+    vaultStatus.textContent = 'Enregistré sur cet appareil.';
+  } catch {
+    storageDirty = true;
+    vaultStatus.textContent = 'Enregistrement impossible. Exporte la sauvegarde avant de fermer.';
+  }
 }
 
 function loadVaultCollection(map, key) {
@@ -1383,13 +1352,13 @@ function loadVaultCollection(map, key) {
 
 function loadVaultSnapshot(snapshot) {
   vaultSettings = Object.assign(Object.create(null), snapshot.settings);
-  cases.splice(0, cases.length, ...snapshot.cases);
+  cases.length = 0;
+  for (const entry of snapshot.cases) cases.push(entry);
   loadVaultCollection(customGrids, customGridKey);
   loadVaultCollection(reportBank, reportBankKey);
   try { catalogueActs = readCatalogueActs(); } catch { catalogueActs = []; }
   resetPatientViews();
-  changeNumber = savedNumber = 0;
-  resetVaultIdleTimer();
+  storageDirty = false;
 }
 
 function resetPatientViews() {
@@ -1405,127 +1374,91 @@ function resetPatientViews() {
   document.querySelector('#service-statistics').replaceChildren();
 }
 
-async function lockVault(manual) {
-  await vaultTask;
-  if (!vaultSettings) return;
-  if (!manual && remainingVaultIdleTime() > 0) return;
-  if (changeNumber !== savedNumber) {
-    const message = 'Des modifications restent en mémoire. Exporte une sauvegarde chiffrée avant de verrouiller.';
-    vaultFeedback.textContent = message;
-    vaultStatus.textContent = message;
-    return;
-  }
-  if (vaultRemembered) {
-    try {
-      await registerVault.forget();
-      vaultRemembered = false;
-    } catch {
-      vaultFeedback.textContent = 'Impossible de désactiver l’ouverture automatique sur cet appareil.';
-      return;
-    }
-  }
-  clearTimeout(idleTimer);
-  if (editor.open) editor.close();
-  editor.replaceChildren();
-  registerVault.lock();
-  vaultSettings = null;
-  cases.length = 0;
-  customGrids.clear();
-  reportBank.clear();
-  catalogueActs = [];
-  resetPatientViews();
-  vaultStatus.hidden = true;
-  if (vaultDialog.open) vaultDialog.close();
-  showTab();
-}
-
-function updateVaultDialog(restore = false) {
-  vaultRestore = restore;
+function updateVaultDialog(mode = '') {
+  backupMode = mode;
   vaultAccess.reset();
   vaultFeedback.textContent = '';
-  const usable = registerVault.supported();
-  const unlocked = Boolean(vaultSettings);
-  const creating = !vaultExists && !restore;
-  document.querySelector('#vault-message').textContent = !usable ?
-    'Le coffre est disponible sur la version servie en HTTPS ou sur localhost pour les essais. Cette page ouverte comme fichier reste une maquette à données fictives.' :
-    unlocked ? 'Conserve la sauvegarde chiffrée et sa phrase secrète dans des emplacements distincts.' :
-    restore ? 'Choisis une sauvegarde chiffrée et saisis la phrase secrète utilisée à sa création.' :
-    creating ? 'Crée un coffre vide avec une phrase secrète d’au moins 16 caractères. Utilise des cas fictifs tant que le CHU n’a pas validé l’usage nominatif.' :
-    'Saisis la phrase secrète du coffre.';
-  vaultAccess.hidden = !usable || unlocked;
-  document.querySelector('#vault-import-label').hidden = !restore;
-  vaultFile.required = restore;
-  document.querySelector('#vault-confirm-label').hidden = !creating;
-  vaultConfirm.required = creating;
-  vaultPassword.autocomplete = creating ? 'new-password' : 'current-password';
-  document.querySelector('#vault-access-button').textContent = restore ? 'Restaurer' : creating ? 'Créer le coffre' : 'Déverrouiller';
-  document.querySelector('#vault-restore-option').hidden = !usable || vaultExists || restore;
-  document.querySelector('#vault-export').hidden = !unlocked;
-  document.querySelector('#vault-lock').hidden = !unlocked;
-  document.querySelector('#vault-idle-label').hidden = !unlocked;
-  document.querySelector('#vault-idle-hint').hidden = !unlocked;
-  vaultIdleSelect.value = vaultRemembered ? 'never' : String(vaultIdleMinutes());
+  const migration = mode === 'migration';
+  document.querySelector('#vault-message').textContent = migration ?
+    'Saisis une dernière fois l’ancienne phrase secrète pour retrouver tes dossiers. Ils seront repris dans le registre bêta, sans verrouillage.' :
+    'Les données bêta et le fichier exporté ne sont pas chiffrés par l’app. Utilise uniquement des cas fictifs.';
+  vaultAccess.hidden = !mode;
+  document.querySelector('#vault-import-label').hidden = migration;
+  vaultFile.required = mode === 'restore';
+  document.querySelector('#vault-password-label').hidden = !migration;
+  vaultPassword.required = migration;
+  document.querySelector('#vault-access-button').textContent = migration ? 'Reprendre les dossiers' : 'Restaurer';
+  document.querySelector('#vault-export').hidden = legacyPending;
+  document.querySelector('#vault-restore-option').hidden = legacyPending || mode === 'restore';
 }
 
-function openVaultDialog() {
-  updateVaultDialog();
+function openVaultDialog(mode = '') {
+  updateVaultDialog(legacyPending ? 'migration' : mode);
   if (!vaultDialog.open) vaultDialog.showModal();
 }
 
-document.querySelector('#vault-open').onclick = openVaultDialog;
-document.querySelector('#vault-unlock').onclick = openVaultDialog;
-document.querySelector('#vault-restore-option').onclick = () => updateVaultDialog(true);
-document.querySelector('#vault-close').onclick = () => vaultDialog.close();
-document.querySelector('#vault-lock').onclick = () => lockVault(true);
-vaultIdleSelect.onchange = async () => {
-  if (!vaultSettings) return;
-  const choice = vaultIdleSelect.value;
-  const lockButton = document.querySelector('#vault-lock');
-  vaultIdleSelect.disabled = true;
-  lockButton.disabled = true;
-  try {
-    if (choice === 'never') {
-      await vaultTask;
-      await registerVault.remember();
-      vaultRemembered = true;
-      vaultFeedback.textContent = 'L’ouverture automatique est activée sur cet appareil.';
-    } else {
-      if (vaultRemembered) await registerVault.forget();
-      vaultRemembered = false;
-      vaultSettings[vaultIdleKey] = choice;
-      vaultFeedback.textContent = '';
-      persistVault();
-    }
-    resetVaultIdleTimer();
-  } catch {
-    vaultIdleSelect.value = vaultRemembered ? 'never' : String(vaultIdleMinutes());
-    vaultFeedback.textContent = 'Impossible de modifier l’ouverture automatique sur cet appareil.';
-  } finally {
-    vaultIdleSelect.disabled = false;
-    lockButton.disabled = false;
-  }
-};
-vaultDialog.addEventListener('close', () => vaultAccess.reset());
-vaultAccess.onsubmit = async (event) => {
-  event.preventDefault();
-  const password = vaultPassword.value;
-  if (!vaultExists && !vaultRestore && (password.trim().length < 16 || password !== vaultConfirm.value)) {
-    vaultFeedback.textContent = 'Choisis une phrase secrète d’au moins 16 caractères et confirme-la.';
+function activateBeta(snapshot) {
+  registerVault.save(snapshot);
+  loadVaultSnapshot(snapshot);
+  legacyPending = false;
+  rememberedLegacySnapshot = null;
+  storageReady = true;
+  navigator.storage?.persist?.().catch(() => {});
+  showTab();
+}
+
+document.querySelector('#vault-open').onclick = () => openVaultDialog();
+migrationButton.onclick = () => {
+  if (!rememberedLegacySnapshot) {
+    openVaultDialog('migration');
     return;
   }
-  const submit = document.querySelector('#vault-access-button');
-  submit.disabled = true;
-  vaultFeedback.textContent = 'Ouverture du coffre…';
   try {
-    const backup = vaultRestore ? await vaultFile.files[0].text() : undefined;
-    const snapshot = await registerVault.open(password, backup);
-    vaultExists = true;
-    loadVaultSnapshot(snapshot);
-    navigator.storage?.persist?.().catch(() => {});
-    vaultDialog.close();
-    showTab();
+    activateBeta(rememberedLegacySnapshot);
   } catch {
-    vaultFeedback.textContent = 'Ouverture impossible. Vérifie la phrase secrète, le fichier et le stockage disponible.';
+    migrationMessage.textContent = 'Impossible de reprendre les dossiers. Vérifie l’espace disponible sur cet appareil.';
+  }
+};
+document.querySelector('#vault-restore-option').onclick = () => updateVaultDialog('restore');
+document.querySelector('#vault-close').onclick = () => vaultDialog.close();
+vaultDialog.addEventListener('close', () => vaultAccess.reset());
+vaultFile.onchange = () => {
+  document.querySelector('#vault-password-label').hidden = true;
+  vaultPassword.required = false;
+  vaultPassword.value = '';
+  vaultFeedback.textContent = '';
+};
+vaultAccess.onsubmit = async (event) => {
+  event.preventDefault();
+  const submit = document.querySelector('#vault-access-button');
+  const password = vaultPassword.value;
+  submit.disabled = true;
+  try {
+    let snapshot;
+    if (backupMode === 'migration') {
+      snapshot = await registerVault.recoverLegacy(registerVault.legacyData(), password);
+    } else {
+      const text = await vaultFile.files[0].text();
+      if (JSON.parse(text).format === 'registre-digestif') {
+        if (!password) {
+          document.querySelector('#vault-password-label').hidden = false;
+          vaultPassword.required = true;
+          vaultPassword.focus();
+          vaultFeedback.textContent = 'Cette ancienne sauvegarde est chiffrée. Saisis sa phrase secrète.';
+          return;
+        }
+        snapshot = await registerVault.recoverLegacy(text, password);
+      } else {
+        snapshot = registerVault.parseBackup(text);
+      }
+      if (!window.confirm('Remplacer le registre actuel par cette sauvegarde ?')) return;
+    }
+    activateBeta(snapshot);
+    vaultDialog.close();
+    vaultStatus.hidden = false;
+    vaultStatus.textContent = 'Données reprises sur cet appareil.';
+  } catch {
+    vaultFeedback.textContent = 'Impossible de récupérer les données. Vérifie le fichier, la phrase secrète de l’ancienne version ou l’espace disponible.';
   } finally {
     submit.disabled = false;
   }
@@ -1533,45 +1466,77 @@ vaultAccess.onsubmit = async (event) => {
 
 document.querySelector('#vault-export').onclick = async () => {
   try {
-    const filename = `registre-${today}.crocoffre`;
-    const stored = savedNumber === changeNumber ? registerVault.read() : null;
-    if (stored && navigator.share && navigator.canShare) {
-      const file = new File([stored], filename, { type: 'application/octet-stream' });
+    const filename = `registre-beta-${today}.json`;
+    const text = registerVault.serialize(vaultSnapshot());
+    if (navigator.share && navigator.canShare) {
+      const file = new File([text], filename, { type: 'application/json' });
       const share = { files: [file] };
       if (navigator.canShare(share)) {
         try {
           await navigator.share(share);
-          vaultFeedback.textContent = 'Sauvegarde chiffrée exportée.';
+          vaultFeedback.textContent = 'Sauvegarde exportée.';
           return;
         } catch (error) {
           if (error.name === 'AbortError') return;
         }
       }
     }
-    const text = await registerVault.backup(vaultSnapshot());
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    vaultFeedback.textContent = 'Sauvegarde générée. Place le fichier dans ton emplacement de sauvegarde.';
+    vaultFeedback.textContent = 'Sauvegarde générée.';
   } catch {
     vaultFeedback.textContent = 'Impossible de générer la sauvegarde.';
   }
 };
 
-for (const event of ['pointerdown', 'keydown', 'input']) {
-  document.addEventListener(event, resetVaultIdleTimer, { passive: true });
-}
-document.addEventListener('visibilitychange', scheduleVaultIdleLock);
-window.addEventListener('pageshow', scheduleVaultIdleLock);
 window.addEventListener('beforeunload', (event) => {
-  if (vaultSettings && savedNumber !== changeNumber) {
+  if (storageDirty) {
     event.preventDefault();
     event.returnValue = '';
   }
 });
+
+async function initializeBeta() {
+  try {
+    const current = registerVault.readBeta();
+    if (current) {
+      loadVaultSnapshot(current);
+      storageReady = true;
+      showTab();
+      return;
+    }
+    legacyPending = Boolean(registerVault.legacyData());
+    if (legacyPending) {
+      migrationMessage.textContent = 'Recherche des données de l’ancienne version…';
+      showTab();
+      try { rememberedLegacySnapshot = await registerVault.recoverRemembered(); } catch { /* try the original phrase */ }
+      migrationButton.hidden = false;
+      migrationMessage.textContent = rememberedLegacySnapshot ?
+        'Reprends les dossiers fictifs de l’ancienne version dans la bêta. Ils seront accessibles sans mot de passe.' :
+        'L’ancienne version est protégée. Saisis sa phrase secrète une dernière fois pour reprendre tes dossiers fictifs dans la bêta.';
+      return;
+    }
+    const settings = Object.create(null);
+    for (const key of [customGridKey, reportBankKey, savedReportsKey, catalogueKey, personalModelsKey, serviceReviewsKey]) {
+      const value = clinicalStorage.getItem(key);
+      if (value !== null) settings[key] = value;
+    }
+    activateBeta({ version: 1, cases: [...cases], settings });
+  } catch {
+    if (legacyPending) {
+      migrationButton.hidden = false;
+      migrationMessage.textContent = 'Reprise automatique impossible. Réessaie avec l’ancienne phrase secrète.';
+    } else {
+      vaultStatus.hidden = false;
+      vaultStatus.textContent = 'Le stockage local est indisponible. Exporte la sauvegarde avant de fermer.';
+    }
+    showTab();
+  }
+}
 
 function showTab() {
   const panels = new Map([
@@ -1581,10 +1546,8 @@ function showTab() {
   ]);
   const serviceStats = location.hash === '#stats-service';
   const active = serviceStats ? '#stats' : (panels.has(location.hash) ? location.hash : '#registre');
-  const locked = vaultExists && !vaultSettings && active !== '#connaissances';
+  const locked = legacyPending && active !== '#connaissances';
   document.querySelector('#vault-lock-screen').hidden = !locked;
-  document.querySelector('#vault-mode').textContent = vaultSettings ? 'Coffre chiffré' :
-    vaultExists ? 'Coffre verrouillé' : 'Maquette · Données fictives';
   for (const [hash, panel] of panels) document.querySelector(panel).hidden = hash !== active || locked;
   for (const tab of document.querySelectorAll('.tab-bar a')) {
     if (tab.hash === active) tab.setAttribute('aria-current', 'page');
@@ -1615,15 +1578,4 @@ filterAct.addEventListener('change', () => {
 });
 filterPeriod.addEventListener('change', render);
 window.addEventListener('hashchange', showTab);
-showTab();
-if (vaultExists && registerVault.supported()) {
-  registerVault.reopen().then((snapshot) => {
-    if (!snapshot) return;
-    vaultRemembered = true;
-    loadVaultSnapshot(snapshot);
-    if (vaultDialog.open) vaultDialog.close();
-    showTab();
-  }).catch(() => {
-    // A missing or unusable device key is recovered with the original phrase.
-  });
-}
+initializeBeta();

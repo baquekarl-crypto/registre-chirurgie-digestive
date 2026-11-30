@@ -53,13 +53,14 @@
 <link rel="stylesheet" href="../navigation.css">
 <main>
 <header>
-  <span id="vault-mode">Maquette · Données fictives</span>
+  <span id="vault-mode">Bêta · Données fictives</span>
   <button id="vault-open" class="secondary settings-button" type="button" aria-label="Réglages" aria-haspopup="dialog" title="Réglages"><span aria-hidden="true">⚙︎</span></button>
 </header>
 <p id="vault-save-status" role="status" hidden></p>
 <section id="vault-lock-screen" hidden>
-  <h1>Coffre verrouillé</h1>
-  <button id="vault-unlock" type="button">Déverrouiller</button>
+  <h1>Reprendre les données existantes</h1>
+  <p id="vault-migration-message"></p>
+  <button id="vault-unlock" type="button" hidden>Importer l’ancien registre</button>
 </section>
 <div id="register-panel">
 <h1>Registre opératoire</h1>
@@ -137,27 +138,16 @@
 <dialog id="editor"></dialog>
 <dialog id="vault-dialog" aria-labelledby="vault-title">
   <h2 id="vault-title">Réglages</h2>
-  <h3>Coffre et sauvegarde</h3>
+  <h3>Sauvegarde du registre</h3>
   <p id="vault-message"></p>
   <form id="vault-access" hidden>
-    <label id="vault-import-label" hidden>Fichier de sauvegarde chiffré<input id="vault-import" type="file" accept=".crocoffre"></label>
-    <label>Phrase secrète<input id="vault-password" type="password" required></label>
-    <label id="vault-confirm-label" hidden>Confirmer la phrase secrète<input id="vault-confirm" type="password"></label>
-    <button id="vault-access-button" type="submit">Déverrouiller</button>
+    <label id="vault-import-label">Fichier de sauvegarde<input id="vault-import" type="file" accept=".crocoffre,.json"></label>
+    <label id="vault-password-label" hidden>Ancienne phrase secrète<input id="vault-password" type="password" autocomplete="current-password"></label>
+    <button id="vault-access-button" type="submit">Restaurer</button>
   </form>
-  <label id="vault-idle-label" hidden>Verrouiller après
-    <select id="vault-idle-minutes">
-      <option value="5">5 minutes d’inactivité</option>
-      <option value="15">15 minutes d’inactivité</option>
-      <option value="30">30 minutes d’inactivité</option>
-      <option value="never">Jamais sur cet iPhone</option>
-    </select>
-  </label>
-  <p id="vault-idle-hint" hidden>Avec « Jamais », toute personne qui peut utiliser ton iPhone déverrouillé peut ouvrir le registre. La phrase secrète reste nécessaire pour restaurer une sauvegarde.</p>
   <footer>
-    <button id="vault-restore-option" class="secondary" type="button" hidden>Restaurer une sauvegarde</button>
-    <button id="vault-export" type="button" hidden>Exporter la sauvegarde chiffrée</button>
-    <button id="vault-lock" class="secondary" type="button" hidden>Verrouiller</button>
+    <button id="vault-restore-option" class="secondary" type="button">Restaurer une sauvegarde</button>
+    <button id="vault-export" type="button">Exporter la sauvegarde</button>
     <button id="vault-close" class="secondary" type="button">Fermer</button>
   </footer>
   <p id="vault-feedback" role="status"></p>

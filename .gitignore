@@ -2,3 +2,5 @@
 /_site/
 /atlas/pages/
 *.crocoffre
+
+registre-beta-*.json
