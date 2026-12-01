@@ -142,15 +142,13 @@ function render() {
     actions.append(button(entry.photoIds?.length ? `Photos (${entry.photoIds.length})` : '+ Ajouter des photos', () => editCasePhotos(entry)));
     if (entry.role === 'Opérateur') actions.append(button('CRO', () => editReport(entry)));
     if (entry.steps.length) actions.append(button(entry.evaluation ? 'Voir le retour senior' : 'Évaluer les étapes réalisées', () => evaluate(entry)));
-    if (entry.grid?.length) {
-      card.append(element('h3', 'Étapes réalisées'));
-      if (entry.steps.length) {
-        const list = document.createElement('ul');
-        for (const step of entry.steps) list.append(element('li', step));
-        card.append(list);
-      }
-      actions.prepend(button(entry.steps.length ? 'Modifier les étapes' : 'Indiquer les étapes réalisées', () => editSteps(entry)));
-    }
+    card.append(element('h3', 'Mes étapes réalisées'));
+    if (entry.steps.length) {
+      const list = document.createElement('ul');
+      for (const step of entry.steps) list.append(element('li', step));
+      card.append(list);
+    } else card.append(element('p', 'Aucune étape renseignée pour cette intervention.'));
+    card.append(button(entry.steps.length ? 'Modifier mes étapes' : 'Renseigner mes étapes', () => editSteps(entry)));
     card.append(selfRating(entry), actions, element('h3', 'Notes de l’interne'));
     if (entry.notes) {
       const notes = element('p', entry.notes);
@@ -896,10 +894,15 @@ function updateRecordedSteps(entry, selected) {
 }
 
 function editSteps(entry) {
-  showForm('Étapes réalisées', '<div id="edit-steps"></div>', (data) => {
-    updateRecordedSteps(entry, data.getAll('step'));
+  const template = entry.grid?.length ? entry.grid : (customGrids.get(entry.act) ?? stepsByIntervention.get(entry.act) ?? []);
+  const labels = [...new Set([...template, ...entry.steps])];
+  showForm('Mes étapes réalisées', `<div id="edit-steps"></div>
+    <label>Autres étapes réalisées (une par ligne)<textarea name="extraSteps" rows="2"></textarea></label>`, (data) => {
+    const extras = data.get('extraSteps').split(/\r?\n/).map(label => label.trim()).filter(Boolean);
+    entry.grid = [...new Set([...labels, ...extras])];
+    updateRecordedSteps(entry, [...new Set([...data.getAll('step'), ...extras])]);
   });
-  stepFields(editor.querySelector('#edit-steps'), entry.grid, entry.steps);
+  stepFields(editor.querySelector('#edit-steps'), labels, entry.steps);
   const source = document.createElement('div');
   if (!entry.customGrid) showGridSource(source, entry.act);
   if (source.children.length) editor.querySelector('footer').before(source);
