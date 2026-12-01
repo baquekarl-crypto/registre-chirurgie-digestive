@@ -180,6 +180,12 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
   <a href="#registre" aria-current="page">Registre</a>
   <a href="#stats">Stats</a>
 </nav>
+<dialog id="weekly-export" aria-labelledby="weekly-title">
+  <h2 id="weekly-title">Sauvegarder le registre ?</h2>
+  <p id="weekly-message"></p>
+  <footer><button id="weekly-now" type="button">Préparer la sauvegarde</button>
+  <button id="weekly-later" class="secondary" type="button">Plus tard</button></footer>
+</dialog>
 <dialog id="editor"></dialog>
 <dialog id="vault-dialog" aria-labelledby="vault-title">
   <header class="settings-head"><h2 id="vault-title">Réglages</h2><button id="vault-close" class="secondary" type="button">Fermer</button></header>

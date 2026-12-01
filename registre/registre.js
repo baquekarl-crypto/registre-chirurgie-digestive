@@ -1875,4 +1875,32 @@ filterAct.addEventListener('change', () => {
 });
 filterPeriod.addEventListener('change', render);
 window.addEventListener('hashchange', showTab);
-initializeBeta();
+const weeklyExport = document.querySelector('#weekly-export');
+function checkWeeklyExport() {
+  if (!storageReady || legacyPending || document.visibilityState !== 'visible' ||
+      document.querySelector('dialog[open]')) return;
+  refreshExportReminder();
+  if (document.querySelector('#export-reminder').hidden) return;
+  try {
+    const last = Number(localStorage.getItem('registre.last-export'));
+    let since = Number(localStorage.getItem('registre.first-backup-reminder'));
+    if (!last && !since) {
+      since = Date.now();
+      localStorage.setItem('registre.first-backup-reminder', String(since));
+    }
+    if (Date.now() - (last || since) <= 7 * 86400000) return;
+    document.querySelector('#weekly-message').textContent = last ?
+      'Le dernier export a été lancé le ' + new Date(last).toLocaleDateString('fr-FR') + '. Préparer une nouvelle copie avec les photos ?' :
+      'Aucun export enregistré depuis plus de sept jours. Préparer une copie avec les photos ?';
+    weeklyExport.showModal();
+  } catch { /* The manual export remains available in settings. */ }
+}
+document.querySelector('#weekly-later').onclick = () => weeklyExport.close();
+document.querySelector('#weekly-now').onclick = () => {
+  weeklyExport.close();
+  openVaultDialog();
+  document.querySelector('#vault-export').click();
+};
+document.addEventListener('visibilitychange', checkWeeklyExport);
+window.addEventListener('pageshow', event => { if (event.persisted) checkWeeklyExport(); });
+initializeBeta().then(checkWeeklyExport);
