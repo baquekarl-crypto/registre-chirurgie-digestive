@@ -1,7 +1,8 @@
 const cachePrefix = 'digestive-register-shell-';
 // Advance this version whenever an asset in the app shell changes.
-const cacheName = cachePrefix + 'v21';
+const cacheName = cachePrefix + 'v22';
 const shell = [
+  'registre/pdf/memo-asbo.pdf', 'registre/pdf/memo-abces.pdf', 'registre/pdf/memo-fissure.pdf', 'registre/pdf/memo-rectorragie.pdf', 'registre/pdf/memo-bypass.pdf', 'registre/pdf/memo-fuite.pdf', 'registre/pdf/memo-stomie.pdf', 'registre/pdf/memo-dpc.pdf', 'registre/pdf/memo-nutrition.pdf', 'registre/pdf/memo-antibioprophylaxie.pdf', 'registre/pdf/memo-checklist.pdf',
   'registre/index.html', 'registre/registre.js', 'registre/coffre.js', 'registre/parcours.js', 'registre/photos.js',
   'registre/connaissances.js', 'atlas/index.html', 'atlas/atlas.js',
   'navigation.css', 'app-install.js', 'manifest.webmanifest',

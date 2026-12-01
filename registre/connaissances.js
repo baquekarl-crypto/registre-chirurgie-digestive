@@ -37,6 +37,78 @@
     ['Bilan et surveillance des immunothérapies', '26'],
   ];
   const groups = [
+    ...[
+  [
+    "En garde",
+    [
+      [
+        "Occlusion du grêle sur bride (ASBO)",
+        "WSES · Recommandations de Bologne",
+        "memo-asbo"
+      ],
+      [
+        "Douleur anale continue : abcès ou infection périnéale ?",
+        "SNFCP · Mini-guide des urgences en proctologie",
+        "memo-abces"
+      ],
+      [
+        "Douleur à la selle ou boule anale bleutée",
+        "SNFCP · Mini-guide des urgences en proctologie",
+        "memo-fissure"
+      ],
+      [
+        "Rectorragie après chirurgie proctologique",
+        "SNFCP · Mini-guide des urgences en proctologie",
+        "memo-rectorragie"
+      ],
+      [
+        "Douleur abdominale après bypass ou sleeve",
+        "WSES–IFSO · OBA guidelines, 2022",
+        "memo-bypass"
+      ]
+    ]
+  ],
+  [
+    "Au bloc",
+    [
+      [
+        "Avant incision : vérifier l’antibioprophylaxie",
+        "SFAR–SPILF · Antibioprophylaxie, 2024",
+        "memo-antibioprophylaxie"
+      ],
+      [
+        "Avant incision et avant sortie de salle",
+        "HAS · Check-lists pour la sécurité du patient",
+        "memo-checklist"
+      ]
+    ]
+  ],
+  [
+    "Dans le service",
+    [
+      [
+        "Fièvre ou tachycardie après colectomie",
+        "WSES · Infections intra-abdominales, 2017",
+        "memo-fuite"
+      ],
+      [
+        "Iléostomie à haut débit et baisse de diurèse",
+        "BIFA/BAPEN · Managing a high output stoma",
+        "memo-stomie"
+      ],
+      [
+        "Après DPC : drain modifié, fièvre ou sang",
+        "ISGPS · Fistule pancréatique, mise à jour 2016",
+        "memo-dpc"
+      ],
+      [
+        "Visite : le patient opéré mange très peu",
+        "ESPEN · Nutrition en chirurgie, 2025",
+        "memo-nutrition"
+      ]
+    ]
+  ]
+],
     ['Cancérologie digestive', chapters.map(([title, number]) => [title, `TNCD · SNFGE · Chapitre ${number}`, `tncd-${number}`])],
     ['Classifications et scores', [
       ['Hinchey et variantes scanographiques', 'Diverticulite aiguë · WSES, 2020', 'hinchey'],
