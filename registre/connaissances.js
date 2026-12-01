@@ -65,6 +65,16 @@
         "Douleur abdominale après bypass ou sleeve",
         "WSES–IFSO · OBA guidelines, 2022",
         "memo-bypass"
+      ],
+      [
+        "Un patient opéré se dégrade",
+        "HAS · Outil de transmission SAED",
+        "memo-degradation"
+      ],
+      [
+        "Sang dans le drain après chirurgie pancréatique",
+        "ISGPS · Hémorragie après pancréatectomie",
+        "memo-hemorragie"
       ]
     ]
   ],
@@ -80,6 +90,11 @@
         "Avant incision et avant sortie de salle",
         "HAS · Check-lists pour la sécurité du patient",
         "memo-checklist"
+      ],
+      [
+        "Quelle prévention thromboembolique prévoir ?",
+        "SFAR–GIHP · RFE périopératoires, 2024",
+        "memo-thrombose"
       ]
     ]
   ],
@@ -105,6 +120,11 @@
         "Visite : le patient opéré mange très peu",
         "ESPEN · Nutrition en chirurgie, 2025",
         "memo-nutrition"
+      ],
+      [
+        "Après hépatectomie : bilirubine ou INR en hausse",
+        "ISGLS · Insuffisance hépatique après résection",
+        "memo-hepatectomie"
       ]
     ]
   ]
@@ -155,7 +175,7 @@
       link.href = `pdf/${file}.pdf`;
       link.textContent = title;
       const source = document.createElement('small');
-      source.textContent = `${publisher} · PDF`;
+      source.textContent = file.startsWith("memo-") ? `Mémo pédagogique · Source : ${publisher} · PDF` : `${publisher} · PDF`;
       item.append(link, document.createElement('br'), source);
       list.append(item);
     }
@@ -163,6 +183,17 @@
     catalogue.append(section);
   }
 
+  const keywords = {
+    'memo-fuite':'fistule anastomotique fuite sepsis postopératoire',
+    'memo-hemorragie':'drain rouge sang saignement DPC hémorragie sentinelle',
+    'memo-fissure':'thrombose hémorroïdaire fissure douleur anale',
+    'memo-rectorragie':'sang anus saignement hémorroïdectomie',
+    'memo-abces':'abcès anal périnée Fournier douleur anale',
+    'memo-stomie':'stomie qui donne beaucoup déshydratation oligurie',
+    'memo-degradation':'patient qui se dégrade choc malaise hypotension',
+    'memo-asbo':'occlusion sur bride arrêt des gaz vomissements',
+    'memo-thrombose':'thromboprophylaxie phlébite anticoagulation'
+  };
   const searchKey = (value) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('œ', 'oe');
   searchInput.addEventListener('input', () => {
     const terms = searchKey(searchInput.value).trim().split(/\s+/).filter(Boolean);
@@ -171,7 +202,8 @@
       const title = group.querySelector('h2').textContent;
       let groupHasResults = false;
       for (const item of group.querySelectorAll('li')) {
-        const content = searchKey(`${title} ${item.textContent}`);
+        const file = item.querySelector('a').getAttribute('href').split('/').pop().replace('.pdf','');
+        const content = searchKey(`${title} ${item.textContent} ${keywords[file] || ''}`);
         item.hidden = !terms.every((term) => content.includes(term));
         groupHasResults ||= !item.hidden;
       }
