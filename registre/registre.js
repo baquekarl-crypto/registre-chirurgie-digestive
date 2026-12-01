@@ -1639,7 +1639,8 @@ function updateVaultDialog(mode = '') {
     .map(([count, label]) => `${count} ${label}${count > 1 ? 's' : ''}`).join(' · ');
   document.querySelector('#vault-message').textContent = migration ?
     'Saisis une dernière fois l’ancienne phrase secrète pour retrouver tes dossiers. Ils seront repris dans le registre bêta, sans verrouillage.' :
-    'Les données bêta et le fichier exporté ne sont pas chiffrés par l’app. Utilise uniquement des cas fictifs.';
+    mode === 'restore' ? 'Choisis le fichier de sauvegarde (.json) dans Fichiers. Seules les anciennes sauvegardes protégées demandent la phrase secrète choisie à l’époque.' :
+    'La sauvegarde actuelle se crée sans phrase secrète. Toute personne qui obtient le fichier peut lire son contenu, photos comprises. Utilise uniquement des cas fictifs dans cette bêta.';
   vaultAccess.hidden = !mode;
   document.querySelector('#vault-import-label').hidden = migration;
   vaultFile.required = mode === 'restore';
@@ -1707,7 +1708,7 @@ vaultAccess.onsubmit = async (event) => {
           document.querySelector('#vault-password-label').hidden = false;
           vaultPassword.required = true;
           vaultPassword.focus();
-          vaultFeedback.textContent = 'Cette ancienne sauvegarde est chiffrée. Saisis sa phrase secrète.';
+          vaultFeedback.textContent = 'Saisis la phrase secrète choisie lors de la création de cette ancienne sauvegarde. Elle sert à ouvrir ce fichier.';
           return;
         }
         snapshot = await registerVault.recoverLegacy(text, password);
@@ -1737,7 +1738,7 @@ document.querySelector('#vault-export').onclick = async () => {
     if (generation !== backupGeneration) return;
     preparedBackup = registerVault.serialize(snapshot);
     backupShare.hidden = false;
-    vaultFeedback.textContent = 'Sauvegarde prête, photos comprises.';
+    vaultFeedback.textContent = 'Fichier prêt, photos comprises. Touche « Partager ou enregistrer », puis choisis Mail ou « Enregistrer dans Fichiers ».';
   } catch {
     if (generation === backupGeneration) vaultFeedback.textContent = 'Impossible de préparer la sauvegarde et ses photos.';
   }
