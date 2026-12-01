@@ -1,3 +1,8 @@
+:root { --accent: #15594e; --tint: #e7f2ec; --wash: #edf3ef; --surface: #f8faf8; --ink: #233d35; accent-color: var(--accent); }
+:root[data-color="bleu"] { --accent: #244e78; --tint: #e5eef7; --wash: #edf2f7; --surface: #f8fafd; --ink: #25394c; }
+:root[data-color="prune"] { --accent: #71436a; --tint: #f2e7f1; --wash: #f5eff4; --surface: #fcf9fb; --ink: #453142; }
+:root[data-color="terre"] { --accent: #87432c; --tint: #f7e9e1; --wash: #f7f0eb; --surface: #fcfaf8; --ink: #45342b; }
+:root[data-color="ardoise"] { --accent: #44505d; --tint: #e8ecf1; --wash: #f0f2f4; --surface: #fafbfc; --ink: #303943; }
 body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 main { padding-top: max(1.25rem, env(safe-area-inset-top)); }
 .tab-bar {
@@ -23,13 +28,13 @@ main { padding-top: max(1.25rem, env(safe-area-inset-top)); }
   padding: .4rem;
   border: 0;
   border-radius: 8px;
-  color: #15594e;
+  color: var(--accent);
   background: transparent;
   text-decoration: none;
   font-size: .82rem;
 }
 .tab-bar a[aria-current="page"] {
-  background: #15594e;
+  background: var(--accent);
   color: white;
   font-weight: 600;
 }
