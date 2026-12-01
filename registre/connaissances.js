@@ -46,21 +46,7 @@
         "WSES · Recommandations de Bologne",
         "memo-asbo"
       ],
-      [
-        "Douleur anale continue : abcès ou infection périnéale ?",
-        "SNFCP · Mini-guide des urgences en proctologie",
-        "memo-abces"
-      ],
-      [
-        "Douleur à la selle ou boule anale bleutée",
-        "SNFCP · Mini-guide des urgences en proctologie",
-        "memo-fissure"
-      ],
-      [
-        "Rectorragie après chirurgie proctologique",
-        "SNFCP · Mini-guide des urgences en proctologie",
-        "memo-rectorragie"
-      ],
+      ["Mini-guide des urgences en proctologie", "SNFCP · Guide intégral · 23 pages", "guide-procto"],
       [
         "Douleur abdominale après bypass ou sleeve",
         "WSES–IFSO · OBA guidelines, 2022",
@@ -186,9 +172,7 @@
   const keywords = {
     'memo-fuite':'fistule anastomotique fuite sepsis postopératoire',
     'memo-hemorragie':'drain rouge sang saignement DPC hémorragie sentinelle',
-    'memo-fissure':'thrombose hémorroïdaire fissure douleur anale',
-    'memo-rectorragie':'sang anus saignement hémorroïdectomie',
-    'memo-abces':'abcès anal périnée Fournier douleur anale',
+    'guide-procto':'procto douleur anale abcès fissure thrombose hémorroïdaire rectorragie saignement syndrome rectal traumatisme',
     'memo-stomie':'stomie qui donne beaucoup déshydratation oligurie',
     'memo-degradation':'patient qui se dégrade choc malaise hypotension',
     'memo-asbo':'occlusion sur bride arrêt des gaz vomissements',
