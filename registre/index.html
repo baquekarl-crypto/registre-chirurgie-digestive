@@ -53,6 +53,24 @@
 .case-photo-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #edf3ef; border-radius: 8px; }
 .case-photo-grid button { margin-top: .35rem; padding-inline: .5rem; }
 button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #842c24; }
+
+#register-panel { color: #233d35; }
+#register-panel h1 { margin-top: 1.4rem; letter-spacing: -.045em; }
+.register-actions { margin: 1.5rem 0 2rem; }
+.register-actions button { padding: .85rem 1rem; }
+.register-history { border-block: 1px solid #cdd7cf; }
+.register-history > summary { font: 1.45rem Georgia, serif; padding: 1rem 0; }
+.case-filters { margin-bottom: .85rem; }
+.case-filters > summary { font-size: .9rem; color: #49645a; padding-block: .8rem; cursor: pointer; }
+.act-folder { border-top: 1px solid #d5ded7; }
+.act-folder summary { display: flex; align-items: center; gap: .65rem; cursor: pointer; min-height: 52px; padding: .65rem .15rem; overflow-wrap: anywhere; }
+.act-folder summary::-webkit-details-marker { display:none; }
+.act-folder summary::after { content: ''; width: .43rem; height: .43rem; flex: none; border: solid currentColor; border-width: 1px 1px 0 0; transform: rotate(45deg); margin-right: .4rem; }
+.act-folder[open] > summary::after, .case-row[open] > summary::after { transform: rotate(135deg); }
+.act-folder small { margin-left:auto; color:#52675e; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.case-row { border-top:1px solid #e1e7e2; margin-left:.8rem; }
+.case-row > summary strong { font-weight:500; }
+.case-row section { margin:.15rem 0 .85rem; }
 </style>
 <meta name="theme-color" content="#15594e">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -76,7 +94,8 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
   <button id="add-service-review" class="secondary">+ Ajouter un bilan de semaine</button>
 </div>
 <details class="register-history">
-<summary>Consulter les interventions</summary>
+<summary>Mes interventions</summary>
+<details class="case-filters"><summary>Rechercher ou filtrer</summary>
 <label for="search">Rechercher un patient</label>
 <input id="search" type="search" placeholder="Nom, prénom ou date de naissance">
 <label for="filter-act-search">Rechercher une intervention</label>
@@ -93,6 +112,7 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
     </select>
   </label>
 </div>
+</details>
 <div id="records"></div>
 </details>
 <div hidden>

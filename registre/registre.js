@@ -124,17 +124,55 @@ function matchingCases(entries, query, act, period, actQuery = '') {
 }
 
 function render() {
+  const openFolders = new Set(Array.from(records.querySelectorAll('.act-folder[open]'), node => node.dataset.act));
+  const openCases = new Set(Array.from(records.querySelectorAll('.case-row[open]'), node => node.caseEntry));
   records.replaceChildren();
   const knownActs = new Set(Array.from(filterAct.options, (option) => option.value));
   for (const act of new Set(cases.map((entry) => entry.act))) {
     if (!knownActs.has(act)) filterAct.append(element('option', act));
   }
   const query = normalize(search.value.trim());
+  const folders = new Map();
   for (const entry of matchingCases(cases, query, filterAct.value, filterPeriod.value, filterActSearch.value)) {
-    const identity = `${entry.last} ${entry.first}`;
+    if (!folders.has(entry.act)) {
+      const folder = document.createElement('details');
+      folder.className = 'act-folder';
+      folder.dataset.act = entry.act;
+      folder.open = openFolders.has(entry.act) || Boolean(query || filterAct.value || filterActSearch.value.trim());
+      const heading = document.createElement('summary');
+      const count = document.createElement('small');
+      heading.append(element('strong', entry.act), count);
+      folder.append(heading);
+      folders.set(entry.act, { folder, count, total: 0 });
+    }
+    const group = folders.get(entry.act);
+    group.total++;
+    const row = document.createElement('details');
+    row.className = 'case-row';
+    row.caseEntry = entry;
+    const heading = document.createElement('summary');
+    heading.append(element('strong', `${entry.last} ${entry.first}`), element('small', frenchDate(entry.date)));
+    row.append(heading);
+    const reveal = () => {
+      if (row.open && row.children.length === 1) row.append(caseCard(entry));
+    };
+    row.ontoggle = reveal;
+    row.open = openCases.has(entry);
+    reveal();
+    group.folder.append(row);
+  }
+  for (const act of [...folders.keys()].sort((a, b) => a.localeCompare(b, 'fr'))) {
+    const {folder, count, total} = folders.get(act);
+    count.textContent = `${total} cas`;
+    records.append(folder);
+  }
+  if (!records.children.length) records.append(element('p', 'Aucune intervention ne correspond aux filtres.'));
+}
+
+function caseCard(entry) {
     const card = document.createElement('section');
-    card.append(element('h2', identity), element('p', `Né(e) le ${frenchDate(entry.birth)}`),
-      element('h2', entry.act), element('p', [frenchDate(entry.date), entry.role, entry.approach, entry.context].filter(Boolean).join(' · ')),
+    card.append(element('p', `Né(e) le ${frenchDate(entry.birth)}`),
+      element('p', [entry.role, entry.approach, entry.context].filter(Boolean).join(' · ')),
       element('p', entry.indication));
     if (entry.blockSenior) card.append(element('p', `Senior au bloc · ${entry.blockSenior}`));
     const actions = document.createElement('footer');
@@ -172,9 +210,7 @@ function render() {
     const remove = button('Supprimer l’intervention', () => confirmInterventionDeletion(entry));
     remove.classList.add('delete-intervention');
     card.append(remove);
-    records.append(card);
-  }
-  if (!records.children.length) records.append(element('p', 'Aucune intervention ne correspond aux filtres.'));
+    return card;
 }
 
 function selfRating(entry, onChange = persistVault) {
