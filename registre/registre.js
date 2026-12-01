@@ -976,12 +976,15 @@ function editIntervention(entry) {
       <button id="save-catalogue-act" class="secondary" type="button">Ajouter au catalogue</button>
       <p id="catalogue-status" role="status"></p>
     </details>
+    <fieldset id="steps-fieldset" hidden><legend>Mes étapes réalisées</legend>
+      <p>Coche les étapes que tu as réalisées pendant ce bloc.</p><div id="steps"></div>
+      <label>Autres étapes réalisées (une par ligne)<textarea id="case-extra-steps" rows="2"></textarea></label>
+    </fieldset>
     <label>Responsable senior<input name="blockSenior" placeholder="Nom du senior"></label>
     ${quickChoices('Contexte', 'context', ['Programmée', 'Urgence'])}
     <label>Indication<input name="indication" required></label>
     ${quickChoices('Rôle', 'role', ['Opérateur', 'Première aide', 'Deuxième aide', 'Observateur'])}
     ${quickChoices('Voie d’abord', 'approach', ['Ouverte', 'Cœlioscopique', 'Robotique'])}
-    <fieldset id="steps-fieldset" hidden><legend>Étapes réalisées</legend><div id="steps"></div></fieldset>
     ${entry ? '' : '<div id="new-case-rating"></div>'}
     <details class="intervention-details"><summary>Notes facultatives</summary>
       <label>Notes de l’interne<textarea name="notes" rows="3" placeholder="Ex. Revoir les repères anatomiques avant la prochaine cholécystectomie."></textarea></label>
@@ -990,10 +993,11 @@ function editIntervention(entry) {
     const fields = Object.fromEntries(data);
     delete fields.step;
     const sameAct = entry?.act === fields.act;
-    const grid = sameAct ? entry.grid : (customGrids.get(fields.act) ?? stepsByIntervention.get(fields.act) ?? []);
-    const updated = { ...fields, notes: fields.notes.trim(), blockSenior: fields.blockSenior.trim(), grid: [...grid],
+    const grid = sameAct ? (entry.grid ?? entry.steps) : (customGrids.get(fields.act) ?? stepsByIntervention.get(fields.act) ?? []);
+    const extras = extraSteps.value.split(/\r?\n/).map(label => label.trim()).filter(Boolean);
+    const updated = { ...fields, notes: fields.notes.trim(), blockSenior: fields.blockSenior.trim(), grid: [...new Set([...grid, ...extras])],
       customGrid: sameAct ? entry.customGrid : customGrids.has(fields.act) };
-    const steps = data.getAll('step');
+    const steps = [...new Set([...data.getAll('step'), ...extras])];
     if (!entry) {
       cases.unshift({ ...updated, ...draftRating, steps, outcomes: [] });
       search.value = '';
@@ -1038,13 +1042,22 @@ function editIntervention(entry) {
       form.elements.namedItem(name).value = entry[name] ?? '';
     }
   }
+  const extraSteps = editor.querySelector('#case-extra-steps');
+  const stepDrafts = new Map();
+  let displayedAct;
   function updateSteps() {
+    if (displayedAct) stepDrafts.set(displayedAct, {
+      selected: new FormData(form).getAll('step'), extra: extraSteps.value
+    });
     const intervention = act.value;
     const sameAct = entry?.act === intervention;
-    const labels = sameAct ? entry.grid : (customGrids.get(intervention) ?? stepsByIntervention.get(intervention) ?? []);
-    editor.querySelector('#steps-fieldset').hidden = labels.length === 0;
+    const labels = sameAct ? (entry.grid ?? entry.steps) : (customGrids.get(intervention) ?? stepsByIntervention.get(intervention) ?? []);
+    displayedAct = intervention;
+    const draft = stepDrafts.get(intervention);
+    extraSteps.value = draft?.extra ?? '';
+    editor.querySelector('#steps-fieldset').hidden = !intervention;
     const fields = editor.querySelector('#steps');
-    stepFields(fields, labels, sameAct ? entry.steps : []);
+    stepFields(fields, labels, draft?.selected ?? (sameAct ? entry.steps : []));
     if (!(sameAct ? entry.customGrid : customGrids.has(intervention))) showGridSource(fields, intervention);
   }
   act.onchange = () => {
