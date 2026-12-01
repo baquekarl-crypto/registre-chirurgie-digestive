@@ -83,6 +83,10 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
 .theme-picker label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
 #vault-dialog > button { width:100%; margin:.22rem 0; }
 #vault-feedback:empty { margin:0; }
+#portfolio-body > button {display:block;width:100%;margin:.45rem 0;text-align:left}
+#semester-dialog article {overflow-wrap:anywhere}
+#print-report {display:none}
+@media print {body:has(#print-report) > :not(#print-report){display:none!important} #print-report {display:block;color:black;background:white} body:has(#print-report){padding:0;background:white}}
 </style>
 <meta name="theme-color" content="#15594e">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -101,6 +105,7 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
 </section>
 <div id="register-panel">
 <h1>Registre opératoire</h1>
+<button id="export-reminder" class="secondary" hidden>Sauvegarde à prévoir · Exporter le registre</button>
 <div class="register-actions">
   <button id="add">+ Ajouter une intervention</button>
   <button id="add-service-review" class="secondary">+ Ajouter un bilan de semaine</button>
@@ -134,6 +139,7 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
 </div>
 <div id="stats-panel" hidden>
 <h1>Statistiques</h1>
+<button id="open-semester" class="secondary">Bilan de semestre</button>
 <div class="stats-views knowledge-views" role="group" aria-label="Rubriques des statistiques">
   <button type="button" id="stats-block-button" aria-controls="statistics" aria-pressed="true">Bloc</button>
   <button type="button" id="stats-service-button" aria-controls="service-statistics" aria-pressed="false">Gestion du service</button>
@@ -184,9 +190,11 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
     <label><input type="radio" name="app-color" value="terre"><i aria-hidden="true" style="background:#87432c"></i>Terre cuite</label>
     <label><input type="radio" name="app-color" value="ardoise"><i aria-hidden="true" style="background:#44505d"></i>Ardoise</label>
   </fieldset>
+  <button id="manage-portfolio" class="secondary">Mon parcours et mes stages</button>
   <h3>Registre sur cet appareil</h3>
   <p id="settings-counts"></p>
   <h3>Sauvegarde et restauration</h3>
+  <p id="export-history"></p>
   <p id="vault-message"></p>
   <button id="vault-export" type="button">Préparer la sauvegarde</button>
   <button id="vault-share" type="button" hidden>Partager ou enregistrer</button>
@@ -200,6 +208,9 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
 </dialog>
 <script src="coffre.js"></script>
 <script src="photos.js"></script>
+<dialog id="portfolio-dialog" aria-label="Mon parcours"><header><h2>Mon parcours</h2><button data-dismiss>Fermer</button></header><div id="portfolio-body"></div></dialog>
+<dialog id="semester-dialog" aria-label="Bilan de semestre"><header><label>Semestre<select></select></label><button data-dismiss>Fermer</button></header><article></article><button id="print-semester">Imprimer ou enregistrer en PDF</button></dialog>
+<script src="parcours.js"></script>
 <script src="registre.js"></script>
 <script src="connaissances.js"></script>
 <script src="../app-install.js"></script>

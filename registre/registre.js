@@ -174,6 +174,8 @@ function caseCard(entry) {
     card.append(element('p', `Né(e) le ${frenchDate(entry.birth)}`),
       element('p', [entry.role, entry.approach, entry.context].filter(Boolean).join(' · ')),
       element('p', entry.indication));
+    const stage = stageFor(entry.date,entry.stageId,portfolio().stages);
+    if (stage) card.append(element('p',stageLabel(stage)));
     if (entry.blockSenior) card.append(element('p', `Senior au bloc · ${entry.blockSenior}`));
     const actions = document.createElement('footer');
     actions.append(button('Modifier l’intervention', () => editIntervention(entry)));
@@ -1019,6 +1021,7 @@ function editIntervention(entry) {
       <p>Coche les étapes que tu as réalisées pendant ce bloc.</p><div id="steps"></div>
       <label>Autres étapes réalisées (une par ligne)<textarea id="case-extra-steps" rows="2"></textarea></label>
     </fieldset>
+    <label>Stage<select name="stageId"><option value="">Selon la date</option></select></label>
     <label>Responsable senior<input name="blockSenior" placeholder="Nom du senior"></label>
     ${quickChoices('Contexte', 'context', ['Programmée', 'Urgence'])}
     <label>Indication<input name="indication" required></label>
@@ -1075,6 +1078,7 @@ function editIntervention(entry) {
   const form = editor.querySelector('form');
   if (!entry) form.querySelector('#new-case-rating').append(selfRating(draftRating, () => {}));
   form.elements.namedItem('date').value = entry?.date ?? today;
+  configureStageField(form, entry, form.elements.date);
   editor.querySelector('[name=birth]').max = today;
   if (entry) {
     for (const name of ['last', 'first', 'birth', 'blockSenior', 'context', 'indication', 'role', 'approach', 'notes']) {
@@ -1447,6 +1451,7 @@ function editServiceReview(review) {
   showForm(review ? 'Modifier le bilan de semaine' : 'Bilan de semaine en service', `
     <label>Début de la semaine<input type="date" name="start" required></label>
     <label>Fin de la semaine<input type="date" name="end" required></label>
+    <label>Stage<select name="stageId"><option value="">Selon la date</option></select></label>
     <label>Nom du responsable<input name="assessor" maxlength="120" required></label>
     <label>Fonction<select name="position" required><option value="">Choisir</option><option>CCA</option><option>DJ</option></select></label>
     <fieldset><legend>Critères observés</legend>${ratings}</fieldset>
@@ -1465,7 +1470,7 @@ function editServiceReview(review) {
     }
     try {
       const id = review?.id ?? crypto.randomUUID();
-      const updated = { id, start, end, position, assessor, strength, objective,
+      const updated = { id, start, end, position, assessor, strength, objective, stageId:data.get("stageId"),
         observation: data.get('observation').trim(),
         ratings: serviceCriteria.map((_, index) => data.get(`rating${index}`)) };
       const reviews = readServiceReviews().filter((entry) => entry.id !== id);
@@ -1479,6 +1484,7 @@ function editServiceReview(review) {
   const [start, end] = weekDates(today);
   fields.start.value = review?.start ?? start;
   fields.end.value = review?.end ?? end;
+  configureStageField(fields.start.form, review, fields.start);
   fields.start.onchange = () => { fields.end.min = fields.start.value; };
   fields.start.onchange();
   for (const name of ['assessor', 'position', 'observation', 'strength', 'objective']) fields[name].value = review?.[name] ?? '';
@@ -1494,6 +1500,8 @@ function renderServiceStatistics() {
   for (const review of reviews) {
     const details = document.createElement('details');
     details.append(element('summary', `${weekLabel(review)} · ${review.assessor} (${review.position})`));
+    const stage = stageFor(review.start,review.stageId,portfolio().stages);
+    if (stage) details.append(element('p',stageLabel(stage)));
     const list = document.createElement('dl');
     const items = serviceCriteria.map((criterion, index) => [criterion, review.ratings[index]]);
     if (review.observation) items.push(['Situation observée', review.observation]);
@@ -1614,6 +1622,8 @@ function resetPatientViews() {
 }
 
 function updateVaultDialog(mode = '') {
+  refreshExportReminder();
+  document.querySelector("#manage-portfolio").hidden = !storageReady;
   backupMode = mode;
   backupGeneration++;
   preparedBackup = null;
@@ -1744,6 +1754,7 @@ backupShare.onclick = async () => {
       if (navigator.canShare(share)) {
         try {
           await navigator.share(share);
+          refreshExportReminder(true);
           vaultFeedback.textContent = 'Sauvegarde exportée.';
           return;
         } catch (error) {
@@ -1756,6 +1767,7 @@ backupShare.onclick = async () => {
     link.href = url;
     link.download = filename;
     link.click();
+    refreshExportReminder(true);
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     vaultFeedback.textContent = 'Sauvegarde générée.';
   } catch {
@@ -1833,8 +1845,23 @@ function showTab() {
     if (serviceStats) renderServiceStatistics();
     else renderStatistics();
   }
-  if (active === '#registre') render();
+  if (active === '#registre') { render(); refreshExportReminder(); }
 }
+
+document.querySelector('#manage-portfolio').onclick = () => { vaultDialog.close(); openPortfolio(); };
+document.querySelector('#open-semester').onclick = openSemester;
+document.querySelector('#export-reminder').onclick = () => openVaultDialog();
+for (const close of document.querySelectorAll('[data-dismiss]')) close.onclick = () => close.closest('dialog').close();
+document.querySelector('#print-semester').onclick = () => {
+  const dialog = document.querySelector('#semester-dialog');
+  const copy = dialog.querySelector('article').cloneNode(true);
+  copy.id = 'print-report';
+  document.querySelector('#print-report')?.remove();
+  document.body.append(copy);
+  dialog.close();
+  window.addEventListener('afterprint', () => { copy.remove(); if (!dialog.open) dialog.showModal(); }, {once:true});
+  window.print();
+};
 
 populateInterventions(filterAct);
 search.addEventListener('input', render);

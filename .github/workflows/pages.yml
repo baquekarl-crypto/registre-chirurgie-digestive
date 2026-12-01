@@ -22,7 +22,7 @@ jobs:
           mkdir -p _site/registre _site/atlas
           cp index.html manifest.webmanifest navigation.css app-install.js service-worker.js _site/
           cp -R icons _site/
-          cp registre/index.html registre/registre.js registre/coffre.js registre/connaissances.js registre/photos.js _site/registre/
+          cp registre/index.html registre/registre.js registre/coffre.js registre/connaissances.js registre/photos.js registre/parcours.js _site/registre/
           cp -R registre/pdf _site/registre/
           cp atlas/index.html atlas/atlas.js _site/atlas/
           cp -R atlas/topics _site/atlas/
