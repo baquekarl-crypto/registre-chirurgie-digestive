@@ -1621,6 +1621,12 @@ function updateVaultDialog(mode = '') {
   vaultAccess.reset();
   vaultFeedback.textContent = '';
   const migration = mode === 'migration';
+  const counts = document.querySelector('#settings-counts');
+  counts.hidden = legacyPending;
+  counts.previousElementSibling.hidden = legacyPending;
+  const totalPhotos = cases.reduce((total, entry) => total + (entry.photoIds?.length ?? 0), 0);
+  counts.textContent = [[cases.length, 'intervention'], [serviceHistory().length, 'bilan'], [totalPhotos, 'photo']]
+    .map(([count, label]) => `${count} ${label}${count > 1 ? 's' : ''}`).join(' · ');
   document.querySelector('#vault-message').textContent = migration ?
     'Saisis une dernière fois l’ancienne phrase secrète pour retrouver tes dossiers. Ils seront repris dans le registre bêta, sans verrouillage.' :
     'Les données bêta et le fichier exporté ne sont pas chiffrés par l’app. Utilise uniquement des cas fictifs.';
@@ -1630,7 +1636,7 @@ function updateVaultDialog(mode = '') {
   document.querySelector('#vault-password-label').hidden = !migration;
   vaultPassword.required = migration;
   document.querySelector('#vault-access-button').textContent = migration ? 'Reprendre les dossiers' : 'Restaurer';
-  document.querySelector('#vault-export').hidden = legacyPending;
+  document.querySelector('#vault-export').hidden = legacyPending || mode === 'restore';
   document.querySelector('#vault-restore-option').hidden = legacyPending || mode === 'restore';
 }
 

@@ -1,10 +1,10 @@
 (() => {
   const key = 'registre-app-color';
-  const selector = document.querySelector('#app-color');
+  const choices = document.querySelectorAll('input[name=app-color]');
   function applyColor(value) {
     const color = ['bleu', 'prune', 'terre', 'ardoise'].includes(value) ? value : 'vert';
     document.documentElement.dataset.color = color;
-    if (selector) selector.value = color;
+    for (const choice of choices) choice.checked = choice.value === color;
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     if (accent) document.querySelector('meta[name="theme-color"]').content = accent;
   }
@@ -14,7 +14,7 @@
   loadColor();
   window.addEventListener('pageshow', event => { if (event.persisted) loadColor(); });
   window.addEventListener('storage', event => { if (event.key === key || event.key === null) loadColor(); });
-  selector?.addEventListener('change', () => {
+  for (const selector of choices) selector.addEventListener('change', () => {
     applyColor(selector.value);
     try { localStorage.setItem(key, selector.value); } catch { /* Available for this session. */ }
   });

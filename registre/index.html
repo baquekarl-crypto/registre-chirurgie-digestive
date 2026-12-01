@@ -71,6 +71,18 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
 .case-row { border-top:1px solid #e1e7e2; margin-left:.8rem; }
 .case-row > summary strong { font-weight:500; }
 .case-row section { margin:.15rem 0 .85rem; }
+#vault-dialog { padding:1.15rem; background:var(--surface); }
+.settings-head { border-bottom:1px solid #d5ded7; padding-bottom:.8rem; }
+.settings-head h2 { font:1.7rem Georgia,serif; color:var(--ink); }
+.theme-picker { margin:1.4rem 0; padding:0; border:0; }
+.theme-picker legend, #vault-dialog h3 { font-weight:650; font-size:1rem; margin-bottom:.55rem; }
+.theme-picker label { display:inline-flex; align-items:center; gap:.4rem; position:relative; margin:.2rem .1rem; padding:.45rem .65rem; min-height:44px; border:1px solid #c8d1cd; border-radius:12px; cursor:pointer; }
+.theme-picker input { position:absolute; opacity:0; width:1px; min-height:0; }
+.theme-picker i { width:.85rem; height:.85rem; border-radius:50%; }
+.theme-picker label:has(:checked) { border-color:var(--accent); background:var(--tint); font-weight:650; }
+.theme-picker label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+#vault-dialog > button { width:100%; margin:.22rem 0; }
+#vault-feedback:empty { margin:0; }
 </style>
 <meta name="theme-color" content="#15594e">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -164,28 +176,26 @@ button.delete-intervention, button[data-danger] { background: #f7e9e7; color: #8
 </nav>
 <dialog id="editor"></dialog>
 <dialog id="vault-dialog" aria-labelledby="vault-title">
-  <h2 id="vault-title">Réglages</h2>
-  <label for="app-color">Couleur de l’application</label>
-  <select id="app-color">
-    <option value="vert">Vert forêt</option>
-    <option value="bleu">Bleu marine</option>
-    <option value="prune">Prune</option>
-    <option value="terre">Terre cuite</option>
-    <option value="ardoise">Ardoise</option>
-  </select>
-  <h3>Sauvegarde du registre</h3>
+  <header class="settings-head"><h2 id="vault-title">Réglages</h2><button id="vault-close" class="secondary" type="button">Fermer</button></header>
+  <fieldset class="theme-picker"><legend>Couleur de l’application</legend>
+    <label><input type="radio" name="app-color" value="vert"><i aria-hidden="true" style="background:#15594e"></i>Vert forêt</label>
+    <label><input type="radio" name="app-color" value="bleu"><i aria-hidden="true" style="background:#244e78"></i>Bleu marine</label>
+    <label><input type="radio" name="app-color" value="prune"><i aria-hidden="true" style="background:#71436a"></i>Prune</label>
+    <label><input type="radio" name="app-color" value="terre"><i aria-hidden="true" style="background:#87432c"></i>Terre cuite</label>
+    <label><input type="radio" name="app-color" value="ardoise"><i aria-hidden="true" style="background:#44505d"></i>Ardoise</label>
+  </fieldset>
+  <h3>Registre sur cet appareil</h3>
+  <p id="settings-counts"></p>
+  <h3>Sauvegarde et restauration</h3>
   <p id="vault-message"></p>
+  <button id="vault-export" type="button">Préparer la sauvegarde</button>
+  <button id="vault-share" type="button" hidden>Partager ou enregistrer</button>
+  <button id="vault-restore-option" class="secondary" type="button">Restaurer une sauvegarde</button>
   <form id="vault-access" hidden>
     <label id="vault-import-label">Fichier de sauvegarde<input id="vault-import" type="file" accept=".crocoffre,.json"></label>
     <label id="vault-password-label" hidden>Ancienne phrase secrète<input id="vault-password" type="password" autocomplete="current-password"></label>
     <button id="vault-access-button" type="submit">Restaurer</button>
   </form>
-  <footer>
-    <button id="vault-restore-option" class="secondary" type="button">Restaurer une sauvegarde</button>
-    <button id="vault-export" type="button">Préparer la sauvegarde</button>
-    <button id="vault-share" type="button" hidden>Partager ou enregistrer</button>
-    <button id="vault-close" class="secondary" type="button">Fermer</button>
-  </footer>
   <p id="vault-feedback" role="status"></p>
 </dialog>
 <script src="coffre.js"></script>
